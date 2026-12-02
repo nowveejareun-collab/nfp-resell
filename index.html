@@ -21,6 +21,10 @@
       }
     }
   </script>
+  <!-- Firebase v10 Compat SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
   <style>
     :root {
       --spring-ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -64,6 +68,11 @@
       opacity: 1;
       backdrop-filter: blur(5px);
       -webkit-backdrop-filter: blur(5px);
+    }
+    /* Mandatory Locked Login Gate Blur */
+    .modal-backdrop.is-locked.is-open {
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
     }
     .modal-backdrop .modal-panel {
       opacity: 0;
@@ -415,7 +424,7 @@
         </div>
       </div>
 
-      <!-- Category Filter Pills -->
+      <!-- Category Filter Pills (All 7) -->
       <div class="mt-3 pt-2.5 border-t border-neutral-100 flex items-center gap-2 overflow-x-auto no-scrollbar">
         <button type="button" onclick="selectCategory('ทั้งหมด')" data-cat="ทั้งหมด" class="cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold border-2 border-[#111111] bg-[#111111] text-white active:scale-95 transition-all duration-200">
           ทั้งหมด
@@ -442,7 +451,7 @@
     </div>
   </header>
 
-  <!-- ==================== MONOCHROME HERO BANNER ==================== -->
+  <!-- ==================== MONOCHROME HERO BANNER (EXACT ORIGINAL) ==================== -->
   <section class="max-w-7xl w-full mx-auto px-3 sm:px-6 mt-4 animate-hero">
     <div class="bg-[#111111] text-white rounded-2xl p-5 sm:p-7 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 border-2 border-[#111111] shadow-sm">
       <div>
@@ -516,15 +525,15 @@
     </div>
   </footer>
 
-  <!-- ==================== MODAL 1: LOGIN (SECRET ADMIN) ==================== -->
-  <div id="auth-modal" class="modal-backdrop fixed inset-0 z-50 items-center justify-center bg-black/60 p-4" onclick="closeAuthModal()">
+  <!-- ==================== MODAL 1: MANDATORY UNIFIED LOGIN GATE (#auth-modal) ==================== -->
+  <div id="auth-modal" class="modal-backdrop is-locked fixed inset-0 z-50 items-center justify-center bg-black/75 p-4" onclick="handleAuthBackdropClick()">
     <div class="modal-panel bg-white w-full max-w-md rounded-2xl border-2 border-[#111111] shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
       <div class="bg-[#111111] text-white px-6 py-4 flex items-center justify-between">
         <div>
           <h3 class="text-lg font-bold">เข้าสู่ระบบ NFP RESELL</h3>
-          <p class="text-xs text-neutral-300 mt-0.5">กรอก Username และ Password เพื่อใช้งาน</p>
+          <p class="text-xs text-neutral-300 mt-0.5">กรุณาเข้าสู่ระบบก่อนใช้งาน (ลูกค้าใหม่ตั้งชื่อและรหัสผ่านเพื่อเข้าใช้งานได้ทันที)</p>
         </div>
-        <button type="button" onclick="closeAuthModal()" class="text-neutral-300 hover:text-white active:scale-90 transition-transform p-1">
+        <button type="button" id="btn-auth-close" onclick="closeAuthModal()" style="display: none;" class="text-neutral-300 hover:text-white active:scale-90 transition-transform p-1">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
           </svg>
@@ -535,27 +544,40 @@
         <div id="auth-error" style="display: none;" class="bg-neutral-100 border-l-4 border-[#111111] text-[#111111] text-xs font-bold p-3 rounded-r-lg animate-tab-content"></div>
 
         <div>
-          <label class="block text-xs font-bold text-[#111111] mb-1.5">Username</label>
+          <label for="auth-username" class="block text-xs font-bold text-[#111111] mb-1.5">Username / ชื่อผู้ใช้งาน</label>
           <input
             type="text"
             id="auth-username"
             required
             autocomplete="username"
-            placeholder="กรอก Username ของคุณ"
+            placeholder="กรอกชื่อผู้ใช้งานของคุณ"
             class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none transition-colors"
           />
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-[#111111] mb-1.5">Password</label>
-          <input
-            type="password"
-            id="auth-password"
-            required
-            autocomplete="current-password"
-            placeholder="กรอก Password ของคุณ"
-            class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none transition-colors"
-          />
+          <label for="auth-password" class="block text-xs font-bold text-[#111111] mb-1.5">Password / รหัสผ่าน</label>
+          <div class="relative">
+            <input
+              type="password"
+              id="auth-password"
+              required
+              autocomplete="current-password"
+              placeholder="กรอกรหัสผ่านของคุณ"
+              class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl pl-4 pr-11 py-2.5 text-sm font-medium focus:outline-none transition-colors"
+            />
+            <button
+              type="button"
+              onclick="toggleAuthPassword()"
+              aria-label="แสดงหรือซ่อนรหัสผ่าน"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-neutral-500 hover:text-[#111111] transition-colors"
+            >
+              <svg id="auth-eye-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+              </svg>
+            </button>
+          </div>
         </div>
 
         <button
@@ -581,7 +603,7 @@
       </div>
 
       <div class="overflow-y-auto p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-6">
-        <!-- Left: Multi-Angle Gallery (Only visible inside Detail Modal) -->
+        <!-- Left: Multi-Angle Gallery -->
         <div class="space-y-2.5">
           <div id="detail-image-wrap" class="aspect-square bg-neutral-100 rounded-2xl overflow-hidden border border-neutral-200 flex items-center justify-center relative">
             <!-- Populated by JS -->
@@ -606,7 +628,7 @@
                 <span id="detail-total-stock" class="text-sm font-extrabold text-[#111111]">0 ตัว</span>
               </div>
             </div>
-            <p id="detail-desc" class="mt-3 text-sm text-neutral-600 leading-relaxed"></p>
+            <p id="detail-desc" class="mt-3 text-sm text-neutral-600 leading-relaxed whitespace-pre-line"></p>
 
             <!-- Size Selector with Per-Size Stock -->
             <div class="mt-4">
@@ -674,309 +696,169 @@
         </button>
       </div>
 
+      <!-- Cart Items -->
       <div id="cart-items-container" class="flex-1 overflow-y-auto p-4 space-y-3 bg-[#F7F7F7]">
         <!-- Populated by JS -->
       </div>
 
-      <div class="p-5 bg-white border-t-2 border-[#111111] space-y-3">
-        <div class="flex items-center justify-between">
-          <span class="text-sm font-semibold text-neutral-600">ยอดรวมทั้งหมด</span>
-          <span id="cart-total-price" class="text-2xl font-extrabold text-[#111111]">฿0</span>
-        </div>
-        <button
-          type="button"
-          id="btn-proceed-checkout"
-          onclick="proceedToCheckout()"
-          class="w-full bg-[#111111] text-white font-bold py-3.5 rounded-xl text-sm hover:bg-neutral-800 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-        >
-          ดำเนินการสั่งซื้อ
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL 3: CHECKOUT FORM ==================== -->
-  <div id="checkout-modal" class="modal-backdrop fixed inset-0 z-50 items-center justify-center bg-black/60 p-3 sm:p-4" onclick="closeCheckoutModal()">
-    <div class="modal-panel bg-white w-full max-w-lg rounded-2xl border-2 border-[#111111] shadow-2xl overflow-hidden max-h-[92vh] flex flex-col" onclick="event.stopPropagation()">
-      <div class="bg-[#111111] text-white px-6 py-4 flex items-center justify-between">
-        <div>
-          <h3 class="text-lg font-bold">ยืนยันคำสั่งซื้อ</h3>
-          <p class="text-xs text-neutral-300">กรอกข้อมูลสำหรับจัดส่งในโรงเรียน</p>
-        </div>
-        <button type="button" onclick="closeCheckoutModal()" class="text-neutral-300 hover:text-white active:scale-90 transition-transform p-1">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-          </svg>
-        </button>
-      </div>
-
-      <form id="checkout-form" onsubmit="handleCheckoutSubmit(event)" class="overflow-y-auto p-5 sm:p-6 space-y-4">
-        <div class="bg-[#F7F7F7] border border-neutral-200 rounded-xl p-3.5">
-          <div class="text-xs font-bold text-neutral-500 uppercase mb-2">สรุปรายการสั่งซื้อ</div>
-          <div id="checkout-summary-list" class="space-y-1.5 text-sm max-h-32 overflow-y-auto"></div>
-          <div class="mt-2.5 pt-2.5 border-t border-neutral-200 flex items-center justify-between font-extrabold text-[#111111]">
-            <span>ยอดสุทธิ</span>
-            <span id="checkout-total" class="text-lg">฿0</span>
-          </div>
+      <!-- Checkout Form -->
+      <form id="checkout-form" onsubmit="handleCheckoutSubmit(event)" class="border-t-2 border-[#111111] bg-white p-4 space-y-2.5">
+        <div class="flex items-center justify-between pb-1">
+          <span class="text-sm font-bold text-neutral-600">ยอดรวมทั้งหมด</span>
+          <span id="cart-total-display" class="text-2xl font-extrabold text-[#111111]">฿0</span>
         </div>
 
-        <div>
-          <label class="block text-xs font-bold text-[#111111] mb-1.5">ชื่อจริง / ชั้นห้อง <span class="text-red-600">*</span></label>
-          <input
-            type="text"
-            id="checkout-realname"
-            required
-            placeholder="เช่น นายณัฐพล ใจดี ม.5/2"
-            class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none transition-colors"
-          />
+        <div class="grid grid-cols-2 gap-2">
+          <input type="text" id="checkout-name" required placeholder="ชื่อผู้สั่งซื้อ *" class="border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-3 py-2 text-xs font-medium focus:outline-none" />
+          <input type="text" id="checkout-contact" required placeholder="IG / Line / เบอร์โทร *" class="border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-3 py-2 text-xs font-medium focus:outline-none" />
         </div>
 
-        <div>
-          <label class="block text-xs font-bold text-[#111111] mb-1.5">ตำแหน่งจัดส่ง <span class="text-red-600">*</span></label>
-          <input
-            type="text"
-            id="checkout-location"
-            required
-            placeholder="เช่น ตึก 3 ห้อง 337"
-            class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none transition-colors"
-          />
-        </div>
+        <input type="text" id="checkout-location" required placeholder="ตึก / ห้องเรียน / จุดนัดรับ *" class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-3 py-2 text-xs font-medium focus:outline-none" />
 
-        <div>
-          <label class="block text-xs font-bold text-[#111111] mb-1.5">เวลาที่ต้องการให้ไปส่ง <span class="text-red-600">*</span></label>
-          <div class="mb-2.5 bg-white text-[#111111] border-2 border-[#111111] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-extrabold flex items-center gap-2">
-            <span>⚠️</span>
-            <span>หมายเหตุการจัดส่ง: ไม่รับส่งคาบเรียน ยกเว้นมารับหน้าห้อง 337</span>
-          </div>
-          <input
-            type="text"
-            id="checkout-time"
-            required
-            placeholder="เช่น พักเที่ยง 12:15 หรือ หลังเลิกเรียน 16:00"
-            class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none transition-colors"
-          />
+        <select id="checkout-payment" class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-3 py-2 text-xs font-bold focus:outline-none bg-white">
+          <option value="เงินสดตอนรับของ">วิธีชำระเงิน: เงินสดตอนรับของ</option>
+          <option value="โอนพร้อมเพย์">วิธีชำระเงิน: โอนพร้อมเพย์</option>
+        </select>
+
+        <div class="bg-[#F7F7F7] border border-neutral-300 rounded-xl px-3 py-2 text-[11px] font-bold text-[#111111]">
+          ⚠️ ไม่รับส่งคาบเรียน <span class="underline">ยกเว้นมารับหน้าห้อง 337</span>
         </div>
 
         <button
           type="submit"
-          class="w-full bg-[#111111] text-white font-bold py-3.5 rounded-xl text-sm hover:bg-neutral-800 active:scale-95 transition-all"
+          id="btn-checkout-submit"
+          class="w-full bg-[#111111] text-white font-bold py-3 rounded-xl text-sm hover:bg-neutral-800 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          ยืนยันการสั่งซื้อ
+          ยืนยันคำสั่งซื้อ
         </button>
       </form>
     </div>
   </div>
 
-  <!-- ==================== MODAL 4: ORDER CONFIRMATION ==================== -->
-  <div id="receipt-modal" class="modal-backdrop fixed inset-0 z-50 items-center justify-center bg-black/60 p-4" onclick="closeReceiptModal()">
-    <div class="modal-panel bg-white w-full max-w-md rounded-2xl border-2 border-[#111111] shadow-2xl overflow-hidden p-6 text-center" onclick="event.stopPropagation()">
-      <div class="w-16 h-16 bg-[#111111] text-white rounded-full flex items-center justify-center mx-auto mb-4 animate-size-select">
-        <svg class="w-9 h-9" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-        </svg>
-      </div>
-      <h3 class="text-xl font-extrabold text-[#111111]">สั่งซื้อสำเร็จแล้ว!</h3>
-      <p class="text-xs text-neutral-500 mt-1">ร้าน NFP RESELL ได้รับคำสั่งซื้อและตัดสต็อกเรียบร้อยแล้ว</p>
-
-      <div id="receipt-details" class="mt-5 bg-[#F7F7F7] border border-neutral-200 rounded-xl p-4 text-left text-xs space-y-2"></div>
-
-      <button
-        type="button"
-        onclick="closeReceiptModal()"
-        class="mt-5 w-full bg-[#111111] text-white font-bold py-3 rounded-xl text-sm hover:bg-neutral-800 active:scale-95 transition-all"
-      >
-        กลับไปหน้าร้าน
-      </button>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL 5: CUSTOMER MY ORDERS ==================== -->
+  <!-- ==================== MODAL 3: MY ORDERS ==================== -->
   <div id="my-orders-modal" class="modal-backdrop fixed inset-0 z-50 items-center justify-center bg-black/60 p-3 sm:p-4" onclick="closeMyOrdersModal()">
     <div class="modal-panel bg-white w-full max-w-2xl rounded-2xl border-2 border-[#111111] shadow-2xl overflow-hidden max-h-[88vh] flex flex-col" onclick="event.stopPropagation()">
       <div class="bg-[#111111] text-white px-5 py-4 flex items-center justify-between">
         <div>
-          <h3 class="text-lg font-bold">ออเดอร์ของฉัน</h3>
-          <p class="text-xs text-neutral-300">เช็กสถานะคำสั่งซื้อของคุณแบบเรียลไทม์</p>
+          <h3 class="text-base sm:text-lg font-extrabold">ออเดอร์ของฉัน</h3>
+          <p id="my-orders-subtitle" class="text-xs text-neutral-300 mt-0.5"></p>
         </div>
-        <button type="button" onclick="closeMyOrdersModal()" class="text-neutral-300 hover:text-white active:scale-90 transition-transform p-1">
+        <button type="button" onclick="closeMyOrdersModal()" class="text-neutral-300 hover:text-white active:scale-90 p-1">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
           </svg>
         </button>
       </div>
-      <div id="my-orders-list" class="flex-1 overflow-y-auto p-4 sm:p-5 bg-[#F7F7F7] space-y-3">
+      <div id="my-orders-list" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 bg-[#F7F7F7]">
         <!-- Populated by JS -->
       </div>
     </div>
   </div>
 
-  <!-- ==================== MODAL 6: ADMIN DASHBOARD ==================== -->
-  <div id="admin-modal" class="modal-backdrop fixed inset-0 z-50 items-center justify-center bg-black/70 p-2 sm:p-4" onclick="closeAdminModal()">
+  <!-- ==================== MODAL 4: ADMIN PANEL ==================== -->
+  <div id="admin-modal" class="modal-backdrop fixed inset-0 z-50 items-center justify-center bg-black/65 p-2 sm:p-4" onclick="closeAdminModal()">
     <div class="modal-panel bg-white w-full max-w-5xl rounded-2xl border-2 border-[#111111] shadow-2xl overflow-hidden max-h-[94vh] flex flex-col" onclick="event.stopPropagation()">
-      <!-- 3 KPI Summary Cards + Reset Data Button -->
-      <div class="p-3 sm:px-6 sm:pt-4 sm:pb-3 bg-[#F7F7F7] border-b border-neutral-200 space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-extrabold text-neutral-600">สรุปยอดขาย &amp; คิวจัดส่ง</span>
-            <button type="button" onclick="closeAdminModal()" class="text-xs font-bold text-neutral-400 hover:text-[#111111] underline sm:hidden">ปิดหน้าต่าง</button>
-          </div>
-          <div class="flex items-center gap-2">
-            <button
-              type="button"
-              onclick="openResetMetricsModal()"
-              class="inline-flex items-center gap-1.5 bg-white text-[#111111] border-2 border-[#111111] hover:bg-[#111111] hover:text-white active:scale-95 px-3 py-1 rounded-xl text-xs font-extrabold transition-all"
-            >
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-              </svg>
-              <span>รีเซ็ตข้อมูล</span>
-            </button>
-            <button type="button" onclick="closeAdminModal()" class="hidden sm:inline-flex p-1.5 rounded-lg hover:bg-neutral-200 active:scale-90 text-[#111111] transition-transform" aria-label="ปิดหน้าแอดมิน">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-              </svg>
-            </button>
+      <!-- Admin Header -->
+      <div class="bg-[#111111] text-white px-5 py-4 flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold">จัดการร้านค้า NFP RESELL</h3>
+          <div class="flex items-center gap-1.5 text-xs text-neutral-300 mt-0.5">
+            <span id="fb-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="fb-status-label">กำลังเชื่อมต่อ Firebase...</span>
           </div>
         </div>
-
-        <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
-          <div class="bg-white border-2 border-[#111111] rounded-xl p-3 sm:p-4 hover:-translate-y-0.5 transition-transform">
-            <span class="text-[11px] sm:text-xs font-bold text-neutral-500 block">ขายไปแล้ว (ตัว)</span>
-            <span id="kpi-sold-pieces" class="text-xl sm:text-2xl font-extrabold text-[#111111] mt-0.5 block">0</span>
-          </div>
-          <div class="bg-white border-2 border-[#111111] rounded-xl p-3 sm:p-4 hover:-translate-y-0.5 transition-transform">
-            <span class="text-[11px] sm:text-xs font-bold text-neutral-500 block">ยอดขายรวม (บาท)</span>
-            <span id="kpi-total-revenue" class="text-xl sm:text-2xl font-extrabold text-[#111111] mt-0.5 block">฿0</span>
-          </div>
-          <div class="bg-white border-2 border-[#111111] rounded-xl p-3 sm:p-4 hover:-translate-y-0.5 transition-transform">
-            <span class="text-[11px] sm:text-xs font-bold text-neutral-500 block">ค้างส่ง (ออเดอร์)</span>
-            <span id="kpi-pending-orders" class="text-xl sm:text-2xl font-extrabold text-[#111111] mt-0.5 block">0</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Admin Main Tabs -->
-      <div class="grid grid-cols-3 border-b-2 border-[#111111] bg-neutral-100">
-        <button type="button" id="admin-tab-orders" onclick="switchAdminTab('orders')" class="py-3 text-xs sm:text-sm font-bold bg-white text-[#111111] border-r border-neutral-300 flex items-center justify-center gap-1.5 transition-colors">
-          <span>รายการสั่งซื้อ</span>
-          <span id="admin-pending-badge" class="bg-[#111111] text-white text-[11px] font-bold px-2 py-0.5 rounded-full">0</span>
-        </button>
-        <button type="button" id="admin-tab-products" onclick="switchAdminTab('products')" class="py-3 text-xs sm:text-sm font-semibold text-neutral-600 hover:text-[#111111] border-r border-neutral-300 transition-colors">
-          จัดการสินค้า &amp; สต็อก
-        </button>
-        <button type="button" id="admin-tab-settings" onclick="switchAdminTab('settings')" class="py-3 text-xs sm:text-sm font-semibold text-neutral-600 hover:text-[#111111] transition-colors">
-          ตั้งค่าร้าน &amp; รหัสแอดมิน
+        <button type="button" onclick="closeAdminModal()" class="text-neutral-300 hover:text-white active:scale-90 p-1">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
         </button>
       </div>
 
-      <div class="flex-1 overflow-y-auto p-4 sm:p-6 bg-[#F7F7F7]">
-        <!-- TAB 1: ORDERS -->
-        <div id="admin-view-orders" class="space-y-4 animate-tab-content">
-          <!-- Sub-tabs: ทั้งหมด | รอดำเนินการ | ส่งแล้ว | ยกเลิกแล้ว -->
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="switchAdminOrderFilter('รอดำเนินการ')" data-order-tab="รอดำเนินการ" class="order-subtab px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-[#111111] bg-[#111111] text-white active:scale-95 transition-all flex items-center gap-1.5">
-              <span>รอดำเนินการ</span>
-              <span id="count-order-pending" class="bg-white text-[#111111] text-[11px] px-1.5 py-0.2 rounded-full">0</span>
-            </button>
-            <button type="button" onclick="switchAdminOrderFilter('จัดส่งสำเร็จแล้ว')" data-order-tab="จัดส่งสำเร็จแล้ว" class="order-subtab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border border-neutral-300 bg-white text-neutral-700 hover:border-[#111111] active:scale-95 transition-all flex items-center gap-1.5">
-              <span>ส่งแล้ว</span>
-              <span id="count-order-completed" class="bg-neutral-200 text-[#111111] text-[11px] px-1.5 py-0.2 rounded-full">0</span>
-            </button>
-            <button type="button" onclick="switchAdminOrderFilter('ยกเลิกแล้ว')" data-order-tab="ยกเลิกแล้ว" class="order-subtab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border border-neutral-300 bg-white text-neutral-700 hover:border-[#111111] active:scale-95 transition-all flex items-center gap-1.5">
-              <span>ยกเลิกแล้ว</span>
-              <span id="count-order-cancelled" class="bg-neutral-200 text-[#111111] text-[11px] px-1.5 py-0.2 rounded-full">0</span>
-            </button>
-            <button type="button" onclick="switchAdminOrderFilter('ทั้งหมด')" data-order-tab="ทั้งหมด" class="order-subtab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border border-neutral-300 bg-white text-neutral-700 hover:border-[#111111] active:scale-95 transition-all flex items-center gap-1.5">
-              <span>ทั้งหมด</span>
-              <span id="count-order-all" class="bg-neutral-200 text-[#111111] text-[11px] px-1.5 py-0.2 rounded-full">0</span>
-            </button>
+      <!-- Admin Tabs -->
+      <div class="px-4 sm:px-5 pt-2.5 border-b-2 border-neutral-200 flex items-center gap-2 overflow-x-auto no-scrollbar bg-[#F7F7F7] shrink-0">
+        <button type="button" data-tab="orders" onclick="switchAdminTab('orders')" class="admin-tab-btn px-4 py-2 text-xs sm:text-sm font-extrabold border-b-2 border-[#111111] text-[#111111] whitespace-nowrap">ออเดอร์</button>
+        <button type="button" data-tab="products" onclick="switchAdminTab('products')" class="admin-tab-btn px-4 py-2 text-xs sm:text-sm font-bold border-b-2 border-transparent text-neutral-500 hover:text-[#111111] whitespace-nowrap">จัดการสินค้า</button>
+        <button type="button" data-tab="settings" onclick="switchAdminTab('settings')" class="admin-tab-btn px-4 py-2 text-xs sm:text-sm font-bold border-b-2 border-transparent text-neutral-500 hover:text-[#111111] whitespace-nowrap">ตั้งค่าร้าน</button>
+      </div>
+
+      <!-- Admin Body -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-5 bg-white">
+        <!-- TAB 1: ORDERS & STATS -->
+        <div id="admin-tab-orders" class="space-y-5 animate-tab-content">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="bg-[#F7F7F7] border-2 border-neutral-200 rounded-xl p-3.5">
+              <div class="text-xs font-bold text-neutral-500">ยอดขายรวม</div>
+              <div id="stat-revenue" class="text-2xl font-extrabold text-[#111111] mt-1">฿0</div>
+            </div>
+            <div class="bg-[#F7F7F7] border-2 border-neutral-200 rounded-xl p-3.5">
+              <div class="text-xs font-bold text-neutral-500">ออเดอร์ทั้งหมด</div>
+              <div id="stat-orders" class="text-2xl font-extrabold text-[#111111] mt-1">0</div>
+            </div>
+            <div class="bg-[#F7F7F7] border-2 border-neutral-200 rounded-xl p-3.5">
+              <div class="text-xs font-bold text-neutral-500">รอดำเนินการ</div>
+              <div id="stat-pending" class="text-2xl font-extrabold text-[#111111] mt-1">0</div>
+            </div>
+            <div class="bg-[#F7F7F7] border-2 border-neutral-200 rounded-xl p-3.5">
+              <div class="text-xs font-bold text-neutral-500">จำนวนสินค้า</div>
+              <div id="stat-products" class="text-2xl font-extrabold text-[#111111] mt-1">0</div>
+            </div>
           </div>
 
-          <div id="admin-orders-list" class="space-y-3"></div>
+          <div id="admin-orders-list" class="space-y-3">
+            <!-- Populated by JS -->
+          </div>
         </div>
 
-        <!-- TAB 2: PRODUCTS & PER-SIZE STOCK & MULTI-ANGLE IMAGES -->
-        <div id="admin-view-products" style="display: none;" class="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-tab-content">
-          <div class="lg:col-span-5 bg-white border-2 border-[#111111] rounded-2xl p-5 h-fit">
-            <div class="flex items-center justify-between mb-4">
-              <h4 id="admin-form-title" class="text-base font-extrabold text-[#111111]">+ เพิ่มสินค้าใหม่</h4>
-              <button type="button" id="btn-cancel-edit" style="display: none;" onclick="resetAdminProductForm()" class="text-xs font-bold text-neutral-500 hover:text-[#111111] underline">
-                ยกเลิกการแก้ไข
-              </button>
+        <!-- TAB 2: PRODUCTS MANAGER -->
+        <div id="admin-tab-products" style="display: none;" class="grid grid-cols-1 lg:grid-cols-12 gap-5 animate-tab-content">
+          <!-- Add / Edit Form -->
+          <div class="lg:col-span-5 bg-[#F7F7F7] border-2 border-neutral-200 rounded-2xl p-4 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <h4 id="admin-prod-form-title" class="text-sm font-extrabold text-[#111111]">+ เพิ่มสินค้าใหม่</h4>
+              <button type="button" id="btn-cancel-edit" onclick="resetAdminProductForm()" style="display: none;" class="text-xs font-bold text-red-600 hover:underline">ยกเลิกแก้ไข</button>
             </div>
 
-            <form id="admin-product-form" onsubmit="handleAdminProductSubmit(event)" class="space-y-3.5">
+            <form id="admin-product-form" onsubmit="handleAdminProductSubmit(event)" class="space-y-3">
               <input type="hidden" id="admin-prod-id" />
 
-              <!-- Image Preview & File Upload -->
-              <div class="flex items-center gap-3">
-                <div class="w-20 h-20 rounded-xl border-2 border-dashed border-neutral-300 bg-[#F7F7F7] overflow-hidden shrink-0 flex items-center justify-center">
-                  <img id="admin-img-preview" src="" alt="" style="display: none;" class="w-full h-full object-cover" />
-                  <span id="admin-img-placeholder" class="text-[11px] text-neutral-400 text-center px-1">ตัวอย่างรูป</span>
+              <!-- Multi-Image Manager -->
+              <div class="bg-white border-2 border-neutral-300 rounded-xl p-3 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <p class="text-xs font-extrabold text-[#111111]">รูปภาพสินค้า (เพิ่มได้หลายรูป)</p>
+                    <p class="text-[11px] text-neutral-500">รูปแรกจะเป็น <strong class="text-[#111111]">★ รูปปกหลัก</strong></p>
+                  </div>
+                  <span id="admin-img-count" class="bg-[#111111] text-white text-[10px] font-bold px-2 py-0.5 rounded-full">0 รูป</span>
                 </div>
-                <div class="flex-1 space-y-1.5">
-                  <label class="block text-xs font-bold text-[#111111]">อัปโหลดรูปหลักจากเครื่อง</label>
-                  <input
-                    type="file"
-                    id="admin-prod-file"
-                    accept="image/*"
-                    onchange="handleImageFileUpload(event)"
-                    class="block w-full text-xs text-neutral-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#111111] file:text-white hover:file:bg-neutral-800 cursor-pointer"
-                  />
+
+                <label class="w-full flex items-center justify-center gap-2 bg-[#111111] hover:bg-neutral-800 text-white font-bold text-xs py-2.5 px-3 rounded-xl cursor-pointer active:scale-95 transition-all">
+                  <span>เลือกไฟล์รูปจากเครื่อง (เลือกหลายรูปได้)</span>
+                  <input type="file" accept="image/*" multiple onchange="handleAdminImageFiles(event)" class="hidden" />
+                </label>
+
+                <div class="flex gap-1.5">
+                  <input type="url" id="admin-img-url" placeholder="หรือวางลิงก์รูปภาพ (https://...)" class="flex-1 bg-[#F7F7F7] border border-neutral-300 focus:border-[#111111] rounded-xl px-3 py-2 text-xs focus:outline-none" />
+                  <button type="button" onclick="addAdminImageUrl()" class="px-3 py-2 rounded-xl border-2 border-[#111111] text-[#111111] hover:bg-[#111111] hover:text-white text-xs font-extrabold active:scale-95 transition-all">+ เพิ่ม</button>
+                </div>
+
+                <div id="admin-images-grid" class="grid grid-cols-3 gap-2">
+                  <!-- Populated by JS -->
                 </div>
               </div>
 
               <div>
-                <label class="block text-xs font-bold text-[#111111] mb-1">หรือวางลิงก์รูปภาพหลัก (Image URL)</label>
-                <input
-                  type="url"
-                  id="admin-prod-imgurl"
-                  oninput="handleImageUrlInput(event)"
-                  placeholder="https://..."
-                  class="w-full border border-neutral-300 focus:border-[#111111] rounded-xl px-3 py-2 text-xs focus:outline-none transition-colors"
-                />
+                <label class="block text-xs font-bold text-[#111111] mb-1">ชื่อสินค้า *</label>
+                <input type="text" id="admin-prod-name" required placeholder="เช่น เสื้อยืด Boxy ทรงสตรีท" class="w-full bg-white border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-3 py-2 text-xs focus:outline-none" />
               </div>
 
-              <div>
-                <label class="block text-xs font-bold text-[#111111] mb-1">ลิงก์รูปมุมเพิ่มเติม (ใส่ได้หลายลิงก์ แยกบรรทัด)</label>
-                <textarea
-                  id="admin-prod-extra-images"
-                  rows="2"
-                  placeholder="วางลิงก์รูปมุมหลัง/ดีเทล แยกบรรทัดละ 1 ลิงก์ (แสดงเมื่อกดดูรายละเอียดสินค้า)"
-                  class="w-full border border-neutral-300 focus:border-[#111111] rounded-xl px-3 py-2 text-xs focus:outline-none transition-colors"
-                ></textarea>
-              </div>
-
-              <div>
-                <label class="block text-xs font-bold text-[#111111] mb-1">ชื่อสินค้า <span class="text-red-600">*</span></label>
-                <input
-                  type="text"
-                  id="admin-prod-name"
-                  required
-                  placeholder="เช่น เสื้อยืด Oversize Boxy Fit"
-                  class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-3.5 py-2 text-sm font-medium focus:outline-none transition-colors"
-                />
-              </div>
-
-              <div class="grid grid-cols-2 gap-3">
+              <div class="grid grid-cols-2 gap-2">
                 <div>
-                  <label class="block text-xs font-bold text-[#111111] mb-1">ราคา (บาท) <span class="text-red-600">*</span></label>
-                  <input
-                    type="number"
-                    id="admin-prod-price"
-                    required
-                    min="1"
-                    step="1"
-                    placeholder="290"
-                    class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-3.5 py-2 text-sm font-bold focus:outline-none transition-colors"
-                  />
+                  <label class="block text-xs font-bold text-[#111111] mb-1">ราคา (บาท) *</label>
+                  <input type="number" id="admin-prod-price" required min="1" placeholder="390" class="w-full bg-white border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-3 py-2 text-xs focus:outline-none" />
                 </div>
                 <div>
-                  <label class="block text-xs font-bold text-[#111111] mb-1">หมวดหมู่</label>
-                  <select
-                    id="admin-prod-category"
-                    class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-2.5 py-2 text-xs font-semibold focus:outline-none bg-white transition-colors"
-                  >
+                  <label class="block text-xs font-bold text-[#111111] mb-1">หมวดหมู่ *</label>
+                  <select id="admin-prod-category" class="w-full bg-white border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-2.5 py-2 text-xs font-semibold focus:outline-none">
                     <option value="เสื้อยืด (T-Shirt)">เสื้อยืด (T-Shirt)</option>
                     <option value="เสื้อฮู้ด/สเวตเตอร์ (Hoodie)">เสื้อฮู้ด/สเวตเตอร์ (Hoodie)</option>
                     <option value="กางเกง (Pants)">กางเกง (Pants)</option>
@@ -987,162 +869,97 @@
                 </div>
               </div>
 
-              <!-- PER-SIZE STOCK SELECTOR GRID -->
-              <div class="bg-[#F7F7F7] border-2 border-[#111111] rounded-xl p-3.5 space-y-2.5">
-                <div class="flex items-center justify-between">
-                  <label class="text-xs font-extrabold text-[#111111]">กำหนดจำนวนสินค้าแยกตามไซซ์</label>
-                  <button type="button" onclick="resetStockInputsToZero()" class="text-[11px] font-bold text-neutral-600 hover:text-[#111111] underline">
-                    รีเซ็ตเป็น 0
-                  </button>
-                </div>
-
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  <!-- S -->
-                  <div class="bg-white border border-neutral-300 rounded-xl p-2 flex flex-col items-center">
-                    <span class="text-xs font-extrabold text-[#111111] mb-1">ไซซ์ S</span>
-                    <div class="flex items-center border border-[#111111] rounded-lg overflow-hidden">
-                      <button type="button" onclick="stepSizeStock('S', -1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100 active:scale-90 transition-transform">-</button>
-                      <input type="number" id="stock-input-S" min="0" value="0" oninput="updateStockSummaryBanner()" class="w-9 text-center text-xs font-extrabold focus:outline-none" />
-                      <button type="button" onclick="stepSizeStock('S', 1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100 active:scale-90 transition-transform">+</button>
-                    </div>
-                  </div>
-
-                  <!-- M -->
-                  <div class="bg-white border border-neutral-300 rounded-xl p-2 flex flex-col items-center">
-                    <span class="text-xs font-extrabold text-[#111111] mb-1">ไซซ์ M</span>
-                    <div class="flex items-center border border-[#111111] rounded-lg overflow-hidden">
-                      <button type="button" onclick="stepSizeStock('M', -1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100 active:scale-90 transition-transform">-</button>
-                      <input type="number" id="stock-input-M" min="0" value="0" oninput="updateStockSummaryBanner()" class="w-9 text-center text-xs font-extrabold focus:outline-none" />
-                      <button type="button" onclick="stepSizeStock('M', 1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100 active:scale-90 transition-transform">+</button>
-                    </div>
-                  </div>
-
-                  <!-- L -->
-                  <div class="bg-white border border-neutral-300 rounded-xl p-2 flex flex-col items-center">
-                    <span class="text-xs font-extrabold text-[#111111] mb-1">ไซซ์ L</span>
-                    <div class="flex items-center border border-[#111111] rounded-lg overflow-hidden">
-                      <button type="button" onclick="stepSizeStock('L', -1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100 active:scale-90 transition-transform">-</button>
-                      <input type="number" id="stock-input-L" min="0" value="1" oninput="updateStockSummaryBanner()" class="w-9 text-center text-xs font-extrabold focus:outline-none" />
-                      <button type="button" onclick="stepSizeStock('L', 1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100 active:scale-90 transition-transform">+</button>
-                    </div>
-                  </div>
-
-                  <!-- XL -->
-                  <div class="bg-white border border-neutral-300 rounded-xl p-2 flex flex-col items-center">
-                    <span class="text-xs font-extrabold text-[#111111] mb-1">ไซซ์ XL</span>
-                    <div class="flex items-center border border-[#111111] rounded-lg overflow-hidden">
-                      <button type="button" onclick="stepSizeStock('XL', -1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100 active:scale-90 transition-transform">-</button>
-                      <input type="number" id="stock-input-XL" min="0" value="1" oninput="updateStockSummaryBanner()" class="w-9 text-center text-xs font-extrabold focus:outline-none" />
-                      <button type="button" onclick="stepSizeStock('XL', 1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100 active:scale-90 transition-transform">+</button>
-                    </div>
-                  </div>
-
-                  <!-- Freesize -->
-                  <div class="bg-white border border-neutral-300 rounded-xl p-2 flex flex-col items-center col-span-2 sm:col-span-2">
-                    <span class="text-xs font-extrabold text-[#111111] mb-1">Freesize</span>
-                    <div class="flex items-center border border-[#111111] rounded-lg overflow-hidden">
-                      <button type="button" onclick="stepSizeStock('Freesize', -1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100 active:scale-90 transition-transform">-</button>
-                      <input type="number" id="stock-input-Freesize" min="0" value="0" oninput="updateStockSummaryBanner()" class="w-10 text-center text-xs font-extrabold focus:outline-none" />
-                      <button type="button" onclick="stepSizeStock('Freesize', 1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100 active:scale-90 transition-transform">+</button>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Live Stock Breakdown Banner -->
-                <div id="stock-summary-banner" class="bg-[#111111] text-white rounded-lg px-3 py-2 text-xs font-bold text-center transition-all">
-                  รวมทั้งหมด 2 ตัว: L (1), XL (1)
-                </div>
-              </div>
-
               <div>
                 <label class="block text-xs font-bold text-[#111111] mb-1">รายละเอียดสินค้า</label>
-                <textarea
-                  id="admin-prod-desc"
-                  rows="2"
-                  placeholder="รายละเอียดเนื้อผ้า รอบอก ความยาว..."
-                  class="w-full border border-neutral-300 focus:border-[#111111] rounded-xl px-3.5 py-2 text-xs focus:outline-none transition-colors"
-                ></textarea>
+                <textarea id="admin-prod-desc" rows="2" placeholder="ระบุอก-ยาว เนื้อผ้า หรือตำหนิ" class="w-full bg-white border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-3 py-2 text-xs focus:outline-none"></textarea>
               </div>
 
-              <button
-                type="submit"
-                class="w-full bg-[#111111] text-white font-bold py-3 rounded-xl text-sm hover:bg-neutral-800 active:scale-95 transition-all"
-              >
+              <!-- Per-Size Stock Inputs -->
+              <div class="space-y-1.5">
+                <label class="block text-xs font-bold text-[#111111]">สต็อกแยกตามไซซ์</label>
+                <div class="grid grid-cols-3 gap-2">
+                  <div class="bg-white border border-neutral-300 rounded-xl p-2 flex items-center justify-between">
+                    <span class="text-xs font-extrabold">S</span>
+                    <input type="number" id="stock-S" min="0" value="0" class="w-12 text-right text-xs font-bold bg-[#F7F7F7] rounded-lg px-1.5 py-1 focus:outline-none" />
+                  </div>
+                  <div class="bg-white border border-neutral-300 rounded-xl p-2 flex items-center justify-between">
+                    <span class="text-xs font-extrabold">M</span>
+                    <input type="number" id="stock-M" min="0" value="1" class="w-12 text-right text-xs font-bold bg-[#F7F7F7] rounded-lg px-1.5 py-1 focus:outline-none" />
+                  </div>
+                  <div class="bg-white border border-neutral-300 rounded-xl p-2 flex items-center justify-between">
+                    <span class="text-xs font-extrabold">L</span>
+                    <input type="number" id="stock-L" min="0" value="1" class="w-12 text-right text-xs font-bold bg-[#F7F7F7] rounded-lg px-1.5 py-1 focus:outline-none" />
+                  </div>
+                  <div class="bg-white border border-neutral-300 rounded-xl p-2 flex items-center justify-between">
+                    <span class="text-xs font-extrabold">XL</span>
+                    <input type="number" id="stock-XL" min="0" value="0" class="w-12 text-right text-xs font-bold bg-[#F7F7F7] rounded-lg px-1.5 py-1 focus:outline-none" />
+                  </div>
+                  <div class="bg-white border border-neutral-300 rounded-xl p-2 flex items-center justify-between">
+                    <span class="text-xs font-extrabold">XXL</span>
+                    <input type="number" id="stock-XXL" min="0" value="0" class="w-12 text-right text-xs font-bold bg-[#F7F7F7] rounded-lg px-1.5 py-1 focus:outline-none" />
+                  </div>
+                  <div class="bg-white border border-neutral-300 rounded-xl p-2 flex items-center justify-between">
+                    <span class="text-[10px] font-extrabold">Freesize</span>
+                    <input type="number" id="stock-Freesize" min="0" value="0" class="w-10 text-right text-xs font-bold bg-[#F7F7F7] rounded-lg px-1 py-1 focus:outline-none" />
+                  </div>
+                </div>
+              </div>
+
+              <button type="submit" class="w-full bg-[#111111] hover:bg-neutral-800 text-white font-bold text-xs py-3 rounded-xl active:scale-95 transition-all">
                 บันทึกสินค้า
               </button>
             </form>
           </div>
 
-          <div class="lg:col-span-7 space-y-3">
-            <h4 class="text-sm font-extrabold text-[#111111]">รายการสินค้าและสต็อกในร้าน (<span id="admin-prod-count">0</span>)</h4>
-            <div id="admin-products-list" class="space-y-2.5"></div>
+          <!-- Product List -->
+          <div class="lg:col-span-7 space-y-2.5">
+            <h4 class="text-sm font-extrabold text-[#111111]">รายการสินค้าในร้าน</h4>
+            <div id="admin-products-list" class="space-y-2.5">
+              <!-- Populated by JS -->
+            </div>
           </div>
         </div>
 
-        <!-- TAB 3: SETTINGS & SECURITY -->
-        <div id="admin-view-settings" style="display: none;" class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto animate-tab-content">
+        <!-- TAB 3: SETTINGS -->
+        <div id="admin-tab-settings" style="display: none;" class="grid grid-cols-1 lg:grid-cols-2 gap-5 animate-tab-content">
           <!-- Announcement Bar Settings -->
-          <div class="bg-white border-2 border-[#111111] rounded-2xl p-5 sm:p-6 space-y-4 h-fit">
-            <div>
-              <h4 class="text-base font-extrabold text-[#111111]">แถบประกาศหน้าร้าน</h4>
-              <p class="text-xs text-neutral-500 mt-1">แสดงข้อความแจ้งข่าวเร่งด่วนด้านบนสุดของหน้าเว็บ</p>
-            </div>
-            <form onsubmit="handleAnnouncementSubmit(event)" class="space-y-3.5">
-              <label class="flex items-center gap-2.5 cursor-pointer bg-[#F7F7F7] p-3 rounded-xl border border-neutral-200">
-                <input type="checkbox" id="setting-announcement-enabled" class="w-4 h-4 accent-[#111111]" />
-                <span class="text-xs font-bold text-[#111111]">เปิดแสดงแถบประกาศหน้าร้าน</span>
-              </label>
-              <div>
-                <label class="block text-xs font-bold text-[#111111] mb-1">ข้อความประกาศ</label>
-                <input
-                  type="text"
-                  id="setting-announcement-text"
-                  placeholder="เช่น วันนี้พักเที่ยงไม่อยู่ห้อง 337 นัดรับได้ตอนเลิกเรียน 15.30 น."
-                  class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium focus:outline-none transition-colors"
-                />
+          <form onsubmit="handleSaveAnnouncement(event)" class="bg-[#F7F7F7] border-2 border-neutral-200 rounded-2xl p-4 space-y-3.5">
+            <h4 class="text-sm font-extrabold text-[#111111]">แถบประกาศหน้าร้าน (Announcement Bar)</h4>
+            <label class="flex items-center gap-2.5 cursor-pointer select-none">
+              <input type="checkbox" id="set-announce-enabled" class="w-4 h-4 accent-[#111111]" />
+              <span class="text-xs font-bold text-[#111111]">เปิดแสดงแถบประกาศใต้หัวเว็บ</span>
+            </label>
+            <input type="text" id="set-announce-text" placeholder="เช่น 🔥 สินค้าล็อตใหม่เข้าแล้ว! ส่งฟรีในโรงเรียน" class="w-full bg-white border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-3 py-2 text-xs focus:outline-none" />
+            <button type="submit" class="w-full bg-[#111111] hover:bg-neutral-800 text-white font-bold text-xs py-2.5 rounded-xl active:scale-95 transition-all">
+              บันทึกแถบประกาศ
+            </button>
+          </form>
+
+          <!-- Admin Credentials & Reset -->
+          <div class="space-y-4">
+            <form onsubmit="handleSaveAdminCreds(event)" class="bg-[#F7F7F7] border-2 border-neutral-200 rounded-2xl p-4 space-y-3">
+              <h4 class="text-sm font-extrabold text-[#111111]">เปลี่ยน Username &amp; Password แอดมิน</h4>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-xs font-bold mb-1">Admin Username</label>
+                  <input type="text" id="set-admin-user" required class="w-full bg-white border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-3 py-2 text-xs focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold mb-1">Admin Password</label>
+                  <input type="text" id="set-admin-pass" required class="w-full bg-white border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-3 py-2 text-xs focus:outline-none" />
+                </div>
               </div>
-              <button type="submit" class="w-full bg-[#111111] text-white font-bold py-2.5 rounded-xl text-sm hover:bg-neutral-800 active:scale-95 transition-all">
-                บันทึกประกาศหน้าร้าน
+              <button type="submit" class="w-full bg-[#111111] hover:bg-neutral-800 text-white font-bold text-xs py-2.5 rounded-xl active:scale-95 transition-all">
+                บันทึกบัญชีแอดมิน
               </button>
             </form>
-          </div>
 
-          <!-- Admin Password Settings & Sync Status -->
-          <div class="space-y-4">
-            <div class="bg-white border-2 border-[#111111] rounded-2xl p-5 sm:p-6 space-y-4">
-              <div>
-                <h4 class="text-base font-extrabold text-[#111111]">เปลี่ยนรหัสผ่านแอดมิน</h4>
-                <p class="text-xs text-neutral-500 mt-1">ตั้งค่า Username และ Password ใหม่สำหรับเข้าสู่ระบบแอดมิน</p>
-              </div>
-              <form id="admin-security-form" onsubmit="handleAdminSecuritySubmit(event)" class="space-y-3.5">
-                <div>
-                  <label class="block text-xs font-bold text-[#111111] mb-1">Username แอดมินใหม่ <span class="text-red-600">*</span></label>
-                  <input
-                    type="text"
-                    id="admin-sec-username"
-                    required
-                    class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-3.5 py-2 text-sm font-medium focus:outline-none transition-colors"
-                  />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-[#111111] mb-1">Password แอดมินใหม่ <span class="text-red-600">*</span></label>
-                  <input
-                    type="password"
-                    id="admin-sec-password"
-                    required
-                    placeholder="กรอกรหัสผ่านใหม่"
-                    class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-3.5 py-2 text-sm font-medium focus:outline-none transition-colors"
-                  />
-                </div>
-                <button type="submit" class="w-full bg-[#111111] text-white font-bold py-2.5 rounded-xl text-sm hover:bg-neutral-800 active:scale-95 transition-all">
-                  บันทึกรหัสผ่านแอดมิน
-                </button>
-              </form>
-            </div>
-
-            <div class="bg-white border border-neutral-300 rounded-2xl p-4 text-xs space-y-1">
-              <div class="font-extrabold text-[#111111]">สถานะฐานข้อมูล (Database Sync)</div>
-              <div id="firebase-status-text" class="text-neutral-600">กำลังเชื่อมต่อ Firebase Firestore...</div>
+            <div class="bg-red-50 border-2 border-red-200 rounded-2xl p-4 space-y-2.5">
+              <h4 class="text-sm font-extrabold text-red-700">รีเซ็ตข้อมูลร้านค้า</h4>
+              <p class="text-xs text-red-600">ล้างประวัติออเดอร์ทั้งหมดและรีเซ็ตข้อมูลร้าน (ต้องยืนยัน Username + Password แอดมิน)</p>
+              <button type="button" onclick="openResetModal()" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold text-xs py-2.5 rounded-xl active:scale-95 transition-all">
+                รีเซ็ตข้อมูลทั้งหมด
+              </button>
             </div>
           </div>
         </div>
@@ -1150,102 +967,36 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL 7: CONFIRM DELETE ==================== -->
-  <div id="confirm-modal" class="modal-backdrop fixed inset-0 z-[60] items-center justify-center bg-black/70 p-4" onclick="closeConfirmModal()">
-    <div class="modal-panel bg-white w-full max-w-sm rounded-2xl border-2 border-[#111111] p-6 shadow-2xl" onclick="event.stopPropagation()">
-      <h4 class="text-base font-extrabold text-[#111111]">ยืนยันการลบสินค้า?</h4>
-      <p id="confirm-message" class="text-sm text-neutral-600 mt-1.5">คุณต้องการลบสินค้านี้ออกจากร้านใช่หรือไม่</p>
-      <div class="mt-5 grid grid-cols-2 gap-2.5">
-        <button type="button" onclick="closeConfirmModal()" class="py-2.5 rounded-xl border-2 border-neutral-300 font-bold text-sm text-[#111111] hover:border-[#111111] active:scale-95 transition-all">
-          ยกเลิก
-        </button>
-        <button type="button" onclick="confirmDeleteProduct()" class="py-2.5 rounded-xl bg-[#111111] text-white font-bold text-sm hover:bg-neutral-800 active:scale-95 transition-all">
-          ยืนยันลบ
-        </button>
+  <!-- ==================== MODAL 5: RESET CONFIRMATION (#reset-modal) ==================== -->
+  <div id="reset-modal" class="modal-backdrop fixed inset-0 z-[60] items-center justify-center bg-black/70 p-4" onclick="closeResetModal()">
+    <div class="modal-panel bg-white w-full max-w-sm rounded-2xl border-2 border-[#111111] shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
+      <div class="bg-red-600 text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">ยืนยันการรีเซ็ตข้อมูลทั้งหมด</h3>
+        <button type="button" onclick="closeResetModal()" class="text-white/80 hover:text-white font-bold text-sm">✕</button>
       </div>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL 8: RESET METRICS VERIFICATION ==================== -->
-  <div id="reset-metrics-modal" class="modal-backdrop fixed inset-0 z-[65] items-center justify-center bg-black/75 p-4" onclick="closeResetMetricsModal()">
-    <div class="modal-panel bg-white w-full max-w-md rounded-2xl border-2 border-[#111111] shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
-      <div class="bg-[#111111] text-white px-5 py-4 flex items-center justify-between">
+      <form onsubmit="handleConfirmReset(event)" class="p-5 space-y-3.5">
+        <p class="text-xs text-neutral-600">กรุณากรอก <strong>Admin Username</strong> และ <strong>Admin Password</strong> เพื่อยืนยันการล้างข้อมูลออเดอร์และรีเซ็ตระบบ</p>
         <div>
-          <h4 class="text-base font-extrabold">ยืนยันการรีเซ็ตข้อมูลยอดขาย</h4>
-          <p class="text-[11px] text-neutral-300 mt-0.5">กรอกรหัสผ่านแอดมินชุดเดียวกับที่เข้าสู่ระบบ</p>
+          <label class="block text-xs font-bold text-[#111111] mb-1">Admin Username</label>
+          <input type="text" id="reset-admin-user" required placeholder="กรอกชื่อผู้ใช้แอดมิน" class="w-full border-2 border-neutral-300 focus:border-red-600 rounded-xl px-3 py-2 text-xs focus:outline-none" />
         </div>
-        <button type="button" onclick="closeResetMetricsModal()" class="text-neutral-300 hover:text-white active:scale-90 transition-transform p-1">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-          </svg>
-        </button>
-      </div>
-
-      <form id="reset-metrics-form" onsubmit="handleResetMetricsSubmit(event)" class="p-5 sm:p-6 space-y-4">
-        <p class="text-xs text-neutral-600 leading-relaxed bg-[#F7F7F7] border border-neutral-200 rounded-xl p-3">
-          ระบบจะล้างยอด <strong class="text-[#111111]">ขายไปแล้ว (ตัว)</strong>, <strong class="text-[#111111]">ยอดขายรวม (บาท)</strong> และประวัติออเดอร์ทั้งหมดให้กลับเป็น <strong class="text-[#111111]">0</strong> (รายการสินค้าและสต็อกในร้านจะยังคงอยู่เหมือนเดิม)
-        </p>
-
-        <div id="reset-metrics-error" style="display: none;" class="bg-red-50 border-l-4 border-red-600 text-red-700 text-xs font-bold p-3 rounded-r-lg animate-tab-content"></div>
-
         <div>
-          <label class="block text-xs font-bold text-[#111111] mb-1.5">ชื่อผู้ใช้แอดมิน (Username) <span class="text-red-600">*</span></label>
-          <input
-            type="text"
-            id="reset-admin-username"
-            required
-            autocomplete="off"
-            placeholder="กรอก Username แอดมิน"
-            class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none transition-colors"
-          />
+          <label class="block text-xs font-bold text-[#111111] mb-1">Admin Password</label>
+          <input type="password" id="reset-admin-pass" required placeholder="กรอกรหัสผ่านแอดมิน" class="w-full border-2 border-neutral-300 focus:border-red-600 rounded-xl px-3 py-2 text-xs focus:outline-none" />
         </div>
-
-        <div>
-          <label class="block text-xs font-bold text-[#111111] mb-1.5">รหัสผ่านแอดมิน (Password) <span class="text-red-600">*</span></label>
-          <input
-            type="password"
-            id="reset-admin-password"
-            required
-            autocomplete="off"
-            placeholder="กรอก Password แอดมิน"
-            class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none transition-colors"
-          />
-        </div>
-
-        <div class="pt-1 grid grid-cols-2 gap-2.5">
-          <button
-            type="button"
-            onclick="closeResetMetricsModal()"
-            class="py-2.5 rounded-xl border-2 border-neutral-300 font-bold text-sm text-[#111111] hover:border-[#111111] active:scale-95 transition-all"
-          >
-            ยกเลิก
-          </button>
-          <button
-            type="submit"
-            class="py-2.5 rounded-xl bg-[#111111] text-white font-bold text-sm hover:bg-neutral-800 active:scale-95 transition-all"
-          >
-            ยืนยันรีเซ็ตข้อมูล
-          </button>
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="closeResetModal()" class="flex-1 bg-neutral-100 hover:bg-neutral-200 text-[#111111] font-bold text-xs py-2.5 rounded-xl">ยกเลิก</button>
+          <button type="submit" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold text-xs py-2.5 rounded-xl active:scale-95">ยืนยันรีเซ็ต</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- ==================== TOAST CONTAINER ==================== -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[80] flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- ==================== APPLICATION SCRIPT (FIREBASE HYBRID + LOCALSTORAGE) ==================== -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import {
-      getFirestore,
-      collection,
-      doc,
-      setDoc,
-      deleteDoc,
-      onSnapshot
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
     // ==================== FIREBASE CONFIGURATION ====================
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyCDWUzlbgW1mLiZ4d64EqssuixX68npsGo",
@@ -1257,1696 +1008,106 @@
       measurementId: "G-09DXH3ESTS"
     };
 
-    const SIZES_LIST = ['S', 'M', 'L', 'XL', 'Freesize'];
+    const SIZES_LIST = ['S', 'M', 'L', 'XL', 'XXL', 'Freesize'];
+    const ORDER_STATUSES = ['รอดำเนินการ', 'กำลังจัดส่ง', 'เสร็จสิ้น', 'ยกเลิก'];
 
     const STORAGE_KEYS = {
-      PRODUCTS: 'nfp_resell_products_v3',
-      ORDERS: 'nfp_resell_orders_v3',
-      CART: 'nfp_resell_cart_v3',
-      SESSION: 'nfp_resell_session_v3',
-      ADMIN: 'nfp_resell_admin_v3',
-      ANNOUNCEMENT: 'nfp_resell_announcement_v3'
+      PRODUCTS: 'nfp_products_cache_v1',
+      ORDERS: 'nfp_orders_cache_v1',
+      SETTINGS: 'nfp_settings_cache_v1',
+      USERS: 'nfp_users_cache_v1',
+      CART: 'nfp_cart_v1',
+      SESSION: 'nfp_session_v1'
     };
 
-    const DEFAULT_ADMIN = { username: 'admin', password: 'nfp337' };
+    // Inline Monochrome SVG Apparel Placeholders (No Broken Images)
+    function makeApparelSvg(label, sub) {
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+          <rect width="600" height="600" fill="#141414"/>
+          <rect x="24" y="24" width="552" height="552" rx="28" fill="none" stroke="#2a2a2a" stroke-width="4"/>
+          <path d="M185 160 L245 135 Q300 165 355 135 L415 160 L470 230 L420 265 L395 235 L395 455 L205 455 L205 235 L180 265 L130 230 Z"
+                fill="#222222" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/>
+          <text x="300" y="295" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="800" font-size="34" letter-spacing="3">${label}</text>
+          <text x="300" y="330" text-anchor="middle" fill="#a3a3a3" font-family="sans-serif" font-weight="600" font-size="14" letter-spacing="4">${sub}</text>
+        </svg>
+      `);
+    }
 
-    // ==================== 6 INITIAL SAMPLE PRODUCTS WITH PER-SIZE STOCK ====================
-    const INITIAL_PRODUCTS = [
+    const FALLBACK_IMG = makeApparelSvg('NFP', 'STREETWEAR');
+
+    const DEFAULT_SETTINGS = {
+      announcementEnabled: false,
+      announcementText: '',
+      adminUser: 'admin',
+      adminPass: 'nfp337'
+    };
+
+    const DEFAULT_PRODUCTS = [
       {
-        id: 'p_1',
-        name: 'เสื้อยืด Oversize Boxy Fit สีดำ (Heavyweight 250gsm)',
-        price: 290,
+        id: 'p_def_1',
+        name: 'NFP Boxy Heavyweight Tee (Black)',
         category: 'เสื้อยืด (T-Shirt)',
-        stock: { S: 0, M: 1, L: 2, XL: 1, Freesize: 0 },
-        description: 'ผ้า Cotton Heavyweight 250 แกรม อยู่ทรงสวย คอฟิตไม่ย้วย ทรงสตรีทใส่สบาย',
-        image: '',
-        images: [],
-        soldOut: false
+        price: 390,
+        description: 'เสื้อยืดทรง Boxy ผ้าคอตตอน 280 GSM หนานุ่ม อยู่ทรงสวย ไม่ย้วยง่าย',
+        images: [makeApparelSvg('BOXY TEE', '280 GSM')],
+        stock: { S: 0, M: 2, L: 3, XL: 1, XXL: 0, Freesize: 0 },
+        createdAt: 1700000004
       },
       {
-        id: 'p_2',
-        name: 'เสื้อยืด Oversize Minimal สีขาวสะอาด',
-        price: 290,
-        category: 'เสื้อยืด (T-Shirt)',
-        stock: { S: 1, M: 2, L: 1, XL: 0, Freesize: 0 },
-        description: 'ผ้า Cotton 100% หนานุ่มไม่บาง ทรงหลวมมินิมอล แมตช์ได้กับทุกชุด',
-        image: '',
-        images: [],
-        soldOut: false
-      },
-      {
-        id: 'p_3',
-        name: 'เสื้อฮู้ด Heavyweight Street Hoodie สีดำ',
-        price: 690,
+        id: 'p_def_2',
+        name: 'Monochrome Zip Hoodie (Charcoal)',
         category: 'เสื้อฮู้ด/สเวตเตอร์ (Hoodie)',
-        stock: { S: 0, M: 0, L: 1, XL: 1, Freesize: 0 },
-        description: 'ผ้าสำลีพรีเมียม 400 แกรม ฮู้ดตั้งสวย กันหนาวในห้องเรียนได้สบาย (เหลือ L 1 ตัว, XL 1 ตัว)',
-        image: '',
-        images: [],
-        soldOut: false
+        price: 790,
+        description: 'ฮู้ดดี้ซิปหน้าทรง Oversize ผ้าเกล็ดปลาหนา ใส่คลุมในห้องแอร์สบายมาก',
+        images: [makeApparelSvg('HOODIE', 'OVERSIZE')],
+        stock: { S: 0, M: 1, L: 2, XL: 1, XXL: 0, Freesize: 0 },
+        createdAt: 1700000003
       },
       {
-        id: 'p_4',
-        name: 'กางเกงคาร์โก้ทรงกระบอกใหญ่ Baggy Cargo',
-        price: 550,
+        id: 'p_def_3',
+        name: 'Wide Cargo Pants (Washed Black)',
         category: 'กางเกง (Pants)',
-        stock: { S: 0, M: 1, L: 1, XL: 0, Freesize: 0 },
-        description: 'ผ้าคอตตอนทวิลเนื้อแน่น กระเป๋าข้างใหญ่ มีเชือกรูดปลายขาปรับทรงได้',
-        image: '',
-        images: [],
-        soldOut: false
+        price: 650,
+        description: 'กางเกงคาร์โก้ขากระบอกใหญ่ กระเป๋าข้างทรงสวย ใส่แมตช์ง่ายทุกลุค',
+        images: [makeApparelSvg('CARGO', 'WIDE FIT')],
+        stock: { S: 1, M: 2, L: 1, XL: 0, XXL: 0, Freesize: 0 },
+        createdAt: 1700000002
       },
       {
-        id: 'p_5',
-        name: 'เสื้อแจ็คเก็ตยีนส์ฟอก Vintage Denim Jacket',
-        price: 890,
-        category: 'เสื้อเชิ้ต/แจ็คเก็ต (Jacket/Shirt)',
-        stock: { S: 0, M: 0, L: 1, XL: 0, Freesize: 0 },
-        description: 'ผ้ายีนส์ฟอกสีวินเทจ กระดุมโลหะรมดำ ใส่คลุมเท่ๆ ตัวเดียวจบ (เหลือตัวสุดท้าย ไซซ์ L)',
-        image: '',
-        images: [],
-        soldOut: false
-      },
-      {
-        id: 'p_6',
-        name: 'หมวกแก๊ป NFP Street Cap สีดำล้วน',
-        price: 250,
+        id: 'p_def_4',
+        name: 'NFP Minimal Cap (Matte Black)',
         category: 'แอคเซสซอรี่ (Accessories)',
-        stock: { S: 0, M: 0, L: 0, XL: 0, Freesize: 3 },
-        description: 'หมวกแก๊ปผ้าคอตตอนสีดำสนิท ปรับขนาดด้านหลังได้ด้วยตัวล็อกโลหะ',
-        image: '',
-        images: [],
-        soldOut: false
+        price: 250,
+        description: 'หมวกแก๊ปสีดำด้านปักโลโก้ NFP ปรับสายด้านหลังได้ ฟรีไซซ์',
+        images: [makeApparelSvg('NFP CAP', 'FREESIZE')],
+        stock: { S: 0, M: 0, L: 0, XL: 0, XXL: 0, Freesize: 4 },
+        createdAt: 1700000001
       }
     ];
 
     // ==================== STATE ====================
     let db = null;
-    let useFirebase = false;
-
+    let isFirebaseReady = false;
     let products = [];
     let orders = [];
+    let users = [];
+    let settings = { ...DEFAULT_SETTINGS };
     let cart = [];
-    let currentUser = null;
-    let adminCreds = { ...DEFAULT_ADMIN };
-    let announcement = { enabled: true, text: 'ยินดีต้อนรับสู่ NFP RESELL • ส่งฟรีในโรงเรียน นัดรับหน้าห้อง 337 ได้ทุกพัก!' };
+    let currentSession = null; // { username, role: 'admin' | 'customer' }
 
     let selectedCategory = 'ทั้งหมด';
     let searchQuery = '';
-    let sortOrder = 'default';
-    let adminOrderFilter = 'รอดำเนินการ';
+    let sortMode = 'default';
 
     let activeProduct = null;
-    let activeGalleryImages = [];
+    let activeGallery = [];
     let activeGalleryIndex = 0;
     let activeSelectedSize = '';
     let activeDetailQty = 1;
-    let uploadedImageData = '';
-    let pendingDeleteId = null;
+    let adminDraftImages = [];
 
-    // ==================== ANIMATED MODAL & DRAWER CONTROLLERS ====================
-    function openAnimatedModal(modalId, displayType = 'flex') {
-      const el = document.getElementById(modalId);
-      if (!el) return;
-      el.classList.remove('is-closing');
-      el.style.display = displayType;
-      void el.offsetWidth; // Force reflow to trigger transition cleanly
-      requestAnimationFrame(() => {
-        el.classList.add('is-open');
-      });
-    }
-
-    function closeAnimatedModal(modalId, onClosed) {
-      const el = document.getElementById(modalId);
-      if (!el || el.style.display === 'none') return;
-      el.classList.remove('is-open');
-      el.classList.add('is-closing');
-      setTimeout(() => {
-        el.style.display = 'none';
-        el.classList.remove('is-closing');
-        if (typeof onClosed === 'function') onClosed();
-      }, 240);
-    }
-
-    function openAnimatedDrawer(drawerId) {
-      const el = document.getElementById(drawerId);
-      if (!el) return;
-      el.classList.remove('is-closing');
-      el.style.display = 'block';
-      void el.offsetWidth;
-      requestAnimationFrame(() => {
-        el.classList.add('is-open');
-      });
-    }
-
-    function closeAnimatedDrawer(drawerId) {
-      const el = document.getElementById(drawerId);
-      if (!el || el.style.display === 'none') return;
-      el.classList.remove('is-open');
-      el.classList.add('is-closing');
-      setTimeout(() => {
-        el.style.display = 'none';
-        el.classList.remove('is-closing');
-      }, 260);
-    }
-
-    // ==================== STOCK HELPER FUNCTIONS ====================
-    function normalizeStock(stockObj) {
-      const normalized = { S: 0, M: 0, L: 0, XL: 0, Freesize: 0 };
-      if (stockObj && typeof stockObj === 'object') {
-        SIZES_LIST.forEach(sz => {
-          normalized[sz] = Math.max(0, parseInt(stockObj[sz], 10) || 0);
-        });
-      }
-      return normalized;
-    }
-
-    function getProductAllImages(product) {
-      if (!product) return [];
-      const list = [];
-      if (product.image && product.image.trim()) list.push(product.image.trim());
-      if (Array.isArray(product.images)) {
-        product.images.forEach(url => {
-          if (url && typeof url === 'string' && url.trim() && !list.includes(url.trim())) {
-            list.push(url.trim());
-          }
-        });
-      }
-      return list;
-    }
-
-    function getTotalStock(product) {
-      if (!product) return 0;
-      const st = normalizeStock(product.stock);
-      return SIZES_LIST.reduce((sum, sz) => sum + st[sz], 0);
-    }
-
-    function isProductSoldOut(product) {
-      if (!product) return true;
-      return getTotalStock(product) <= 0 || product.soldOut === true;
-    }
-
-    function getAvailableSizesWithStock(product) {
-      const st = normalizeStock(product.stock);
-      return SIZES_LIST.filter(sz => st[sz] > 0).map(sz => ({ size: sz, count: st[sz] }));
-    }
-
-    function getCartQtyForProductSize(productId, size) {
-      const found = cart.find(i => i.productId === productId && i.size === size);
-      return found ? found.qty : 0;
-    }
-
-    // ==================== SVG CLOTHING FALLBACK ====================
-    function getClothingSvg(category, title) {
-      let iconPath = '';
-      if (category && category.includes('กางเกง')) {
-        iconPath = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M7 3h10l1.5 18h-4.5l-2-10-2 10H5.5L7 3z"/>';
-      } else if (category && category.includes('ฮู้ด')) {
-        iconPath = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M8 4a4 4 0 018 0l4 4-2.5 2.5L16 9v11H8V9l-1.5 1.5L4 8l4-4z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M10 13h4v4h-4z"/>';
-      } else if (category && category.includes('แจ็คเก็ต')) {
-        iconPath = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M6 4l3-1 3 3 3-3 3 1 3 4-2.5 2.5L17 9v11H7V9l-1.5 1.5L3 8l3-4z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M12 6v14"/>';
-      } else if (category && category.includes('แอคเซสซอรี่')) {
-        iconPath = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M5 14a7 7 0 0114 0v2H5v-2z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M3 16h18"/>';
-      } else {
-        iconPath = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M6.5 4.5L3 8l3 2 1-1.5V20h10V8.5L18 10l3-2-3.5-3.5-2.5 1a3.5 3.5 0 01-6 0l-2.5-1z"/>';
-      }
-      return `
-        <div class="w-full h-full flex flex-col items-center justify-center bg-neutral-100 text-[#111111] p-4 text-center select-none">
-          <svg class="w-16 h-16 mb-2 text-[#111111]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            ${iconPath}
-          </svg>
-          <span class="text-[11px] font-bold text-neutral-600 line-clamp-2 max-w-[140px]">${escapeHtml(title || 'NFP RESELL')}</span>
-        </div>
-      `;
-    }
-    window.getClothingSvg = getClothingSvg;
-
-    // ==================== STORAGE & FIREBASE SYNC ====================
-    function loadLocalState() {
-      try {
-        const storedProds = JSON.parse(localStorage.getItem(STORAGE_KEYS.PRODUCTS));
-        if (Array.isArray(storedProds) && storedProds.length > 0) {
-          products = storedProds.map(p => ({
-            ...p,
-            stock: normalizeStock(p.stock),
-            images: Array.isArray(p.images) ? p.images : []
-          }));
-        } else {
-          products = JSON.parse(JSON.stringify(INITIAL_PRODUCTS));
-          saveLocal(STORAGE_KEYS.PRODUCTS, products);
-        }
-      } catch (e) {
-        products = JSON.parse(JSON.stringify(INITIAL_PRODUCTS));
-      }
-
-      try {
-        const storedOrders = JSON.parse(localStorage.getItem(STORAGE_KEYS.ORDERS));
-        orders = Array.isArray(storedOrders) ? storedOrders : [];
-      } catch (e) {
-        orders = [];
-      }
-
-      try {
-        const storedCart = JSON.parse(localStorage.getItem(STORAGE_KEYS.CART));
-        cart = Array.isArray(storedCart) ? storedCart : [];
-      } catch (e) {
-        cart = [];
-      }
-
-      try {
-        const storedSession = JSON.parse(localStorage.getItem(STORAGE_KEYS.SESSION));
-        currentUser = storedSession && storedSession.username ? storedSession : null;
-      } catch (e) {
-        currentUser = null;
-      }
-
-      try {
-        const storedAdmin = JSON.parse(localStorage.getItem(STORAGE_KEYS.ADMIN));
-        adminCreds = storedAdmin && storedAdmin.username && storedAdmin.password ? storedAdmin : { ...DEFAULT_ADMIN };
-      } catch (e) {
-        adminCreds = { ...DEFAULT_ADMIN };
-      }
-
-      try {
-        const storedAnn = JSON.parse(localStorage.getItem(STORAGE_KEYS.ANNOUNCEMENT));
-        if (storedAnn && typeof storedAnn.text === 'string') {
-          announcement = storedAnn;
-        }
-      } catch (e) {}
-    }
-
-    function saveLocal(key, value) {
-      try {
-        if (value === null) localStorage.removeItem(key);
-        else localStorage.setItem(key, JSON.stringify(value));
-      } catch (e) {
-        showToast('พื้นที่จัดเก็บในเบราว์เซอร์เต็ม กรุณาลดขนาดรูปภาพ', 'error');
-      }
-    }
-
-    async function syncProductToCloud(product) {
-      saveLocal(STORAGE_KEYS.PRODUCTS, products);
-      if (useFirebase && db) {
-        try {
-          await setDoc(doc(db, 'products', product.id), product);
-        } catch (err) {
-          console.error('Firebase product sync error:', err);
-        }
-      }
-    }
-
-    async function deleteProductFromCloud(productId) {
-      saveLocal(STORAGE_KEYS.PRODUCTS, products);
-      if (useFirebase && db) {
-        try {
-          await deleteDoc(doc(db, 'products', productId));
-        } catch (err) {
-          console.error('Firebase product delete error:', err);
-        }
-      }
-    }
-
-    async function syncOrderToCloud(order) {
-      saveLocal(STORAGE_KEYS.ORDERS, orders);
-      if (useFirebase && db) {
-        try {
-          await setDoc(doc(db, 'orders', order.id), order);
-        } catch (err) {
-          console.error('Firebase order sync error:', err);
-        }
-      }
-    }
-
-    async function syncSettingsToCloud() {
-      saveLocal(STORAGE_KEYS.ANNOUNCEMENT, announcement);
-      saveLocal(STORAGE_KEYS.ADMIN, adminCreds);
-      if (useFirebase && db) {
-        try {
-          await setDoc(doc(db, 'settings', 'store'), { announcement, adminCreds });
-        } catch (err) {
-          console.error('Firebase settings sync error:', err);
-        }
-      }
-    }
-
-    function initFirebaseIfConfigured() {
-      if (!FIREBASE_CONFIG.apiKey || !FIREBASE_CONFIG.projectId) {
-        useFirebase = false;
-        const stEl = document.getElementById('firebase-status-text');
-        if (stEl) stEl.textContent = 'โหมด LocalStorage (ยังไม่ใส่คีย์ Firebase — ทำงานในเครื่องนี้ได้ 100%)';
-        return;
-      }
-      try {
-        const app = initializeApp(FIREBASE_CONFIG);
-        db = getFirestore(app);
-        useFirebase = true;
-        const stEl = document.getElementById('firebase-status-text');
-        if (stEl) stEl.textContent = 'เชื่อมต่อ Firebase Firestore สำเร็จ (ข้อมูลซิงก์ข้ามเครื่องแบบเรียลไทม์)';
-
-        onSnapshot(collection(db, 'products'), (snap) => {
-          if (!snap.empty) {
-            products = snap.docs.map(d => ({
-              ...d.data(),
-              stock: normalizeStock(d.data().stock),
-              images: Array.isArray(d.data().images) ? d.data().images : []
-            }));
-            saveLocal(STORAGE_KEYS.PRODUCTS, products);
-            renderProducts();
-            renderAdminProducts();
-          }
-        });
-
-        onSnapshot(collection(db, 'orders'), (snap) => {
-          orders = snap.docs.map(d => d.data()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-          saveLocal(STORAGE_KEYS.ORDERS, orders);
-          refreshAdminDashboardStats();
-          renderAdminOrders();
-          renderMyOrders();
-        });
-
-        onSnapshot(doc(db, 'settings', 'store'), (docSnap) => {
-          if (docSnap.exists()) {
-            const data = docSnap.data();
-            if (data.announcement) {
-              announcement = data.announcement;
-              saveLocal(STORAGE_KEYS.ANNOUNCEMENT, announcement);
-              renderAnnouncementBar();
-            }
-            if (data.adminCreds) {
-              adminCreds = data.adminCreds;
-              saveLocal(STORAGE_KEYS.ADMIN, adminCreds);
-            }
-          }
-        });
-      } catch (e) {
-        console.warn('Firebase fallback to LocalStorage:', e);
-        useFirebase = false;
-      }
-    }
-
-    // ==================== INIT ====================
-    function initApp() {
-      loadLocalState();
-      renderAnnouncementBar();
-      renderAuthUI();
-      renderProducts();
-      renderCartUI(false);
-      refreshAdminDashboardStats();
-      initFirebaseIfConfigured();
-
-      const searchEl = document.getElementById('search-input');
-      if (searchEl) {
-        searchEl.addEventListener('input', function(e) {
-          searchQuery = e.target.value.trim().toLowerCase();
-          renderProducts();
-        });
-        searchEl.addEventListener('keydown', function(e) {
-          if (e.key === 'Escape') closeSearchBox();
-        });
-      }
-
-      document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-          closeProductModal();
-          closeCartDrawer();
-          closeCheckoutModal();
-          closeReceiptModal();
-          closeMyOrdersModal();
-          closeAuthModal();
-          closeConfirmModal();
-          closeResetMetricsModal();
-        }
-      });
-    }
-
-    // ==================== ANNOUNCEMENT BAR ====================
-    function renderAnnouncementBar() {
-      const bar = document.getElementById('announcement-bar');
-      const txt = document.getElementById('announcement-text');
-      if (announcement && announcement.enabled && announcement.text.trim()) {
-        txt.textContent = announcement.text.trim();
-        bar.style.display = 'block';
-      } else {
-        bar.style.display = 'none';
-      }
-    }
-
-    // ==================== AUTH UI & LOGIC ====================
-    function renderAuthUI() {
-      const area = document.getElementById('top-auth-area');
-      const btnAdmin = document.getElementById('btn-admin-panel');
-      const btnMyOrders = document.getElementById('btn-my-orders');
-
-      if (currentUser) {
-        area.innerHTML = `
-          <span class="text-neutral-300">สวัสดี, <strong class="text-white">${escapeHtml(currentUser.username)}</strong></span>
-          <span class="text-neutral-600">|</span>
-          <button type="button" onclick="logoutUser()" class="text-white hover:underline font-bold active:scale-95 transition-transform">ออกจากระบบ</button>
-        `;
-        btnMyOrders.style.display = 'inline-flex';
-        btnAdmin.style.display = currentUser.role === 'admin' ? 'inline-flex' : 'none';
-      } else {
-        area.innerHTML = `
-          <button type="button" onclick="openAuthModal()" class="bg-white text-[#111111] px-3 py-0.5 rounded font-bold hover:bg-neutral-200 active:scale-95 transition-all">
-            เข้าสู่ระบบ
-          </button>
-        `;
-        btnMyOrders.style.display = 'none';
-        btnAdmin.style.display = 'none';
-      }
-    }
-
-    window.openAuthModal = function() {
-      document.getElementById('auth-error').style.display = 'none';
-      document.getElementById('auth-form').reset();
-      openAnimatedModal('auth-modal', 'flex');
-      setTimeout(() => document.getElementById('auth-username').focus(), 140);
-    };
-
-    window.closeAuthModal = function() {
-      closeAnimatedModal('auth-modal');
-    };
-
-    window.handleAuthSubmit = function(e) {
-      e.preventDefault();
-      const username = document.getElementById('auth-username').value.trim();
-      const password = document.getElementById('auth-password').value.trim();
-      const errBox = document.getElementById('auth-error');
-
-      if (!username || !password) {
-        errBox.textContent = 'กรุณากรอก Username และ Password';
-        errBox.style.display = 'block';
-        return;
-      }
-
-      if (username.toLowerCase() === adminCreds.username.toLowerCase()) {
-        if (password !== adminCreds.password) {
-          errBox.textContent = 'Username หรือ Password ไม่ถูกต้อง';
-          errBox.style.display = 'block';
-          return;
-        }
-        currentUser = { username: adminCreds.username, role: 'admin' };
-      } else {
-        currentUser = { username: username, role: 'customer' };
-      }
-
-      saveLocal(STORAGE_KEYS.SESSION, currentUser);
-      closeAuthModal();
-      renderAuthUI();
-      refreshAdminDashboardStats();
-      showToast(`ยินดีต้อนรับ ${currentUser.username}`);
-    };
-
-    window.logoutUser = function() {
-      currentUser = null;
-      saveLocal(STORAGE_KEYS.SESSION, null);
-      closeAdminModal();
-      closeMyOrdersModal();
-      renderAuthUI();
-      showToast('ออกจากระบบเรียบร้อยแล้ว');
-    };
-
-    // ==================== EXPANDABLE SEARCH & FILTERS ====================
-    window.toggleSearchBox = function() {
-      const wrap = document.getElementById('search-box-wrap');
-      const input = document.getElementById('search-input');
-      if (!wrap || !input) return;
-
-      if (!wrap.classList.contains('is-expanded')) {
-        wrap.classList.add('is-expanded');
-        setTimeout(() => input.focus(), 120);
-      } else if (input.value.trim() !== '') {
-        applySearch();
-      } else {
-        closeSearchBox();
-      }
-    };
-
-    window.closeSearchBox = function() {
-      const wrap = document.getElementById('search-box-wrap');
-      const input = document.getElementById('search-input');
-      if (input) input.value = '';
-      if (wrap) wrap.classList.remove('is-expanded');
-      if (searchQuery !== '') {
-        searchQuery = '';
-        renderProducts();
-      }
-    };
-
-    window.applySearch = function() {
-      searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
-      renderProducts();
-    };
-
-    window.selectCategory = function(cat) {
-      selectedCategory = cat;
-      document.querySelectorAll('.cat-pill').forEach(btn => {
-        if (btn.dataset.cat === cat) {
-          btn.className = 'cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold border-2 border-[#111111] bg-[#111111] text-white active:scale-95 transition-all duration-200 animate-size-select';
-        } else {
-          btn.className = 'cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold border border-neutral-300 bg-white text-neutral-700 hover:border-[#111111] hover:text-[#111111] active:scale-95 transition-all duration-200';
-        }
-      });
-      document.getElementById('catalog-heading').textContent = cat === 'ทั้งหมด' ? 'สินค้าทั้งหมด' : cat;
-      renderProducts();
-    };
-
-    window.setSort = function(order) {
-      sortOrder = order;
-      const sortEl = document.getElementById('sort-select');
-      if (sortEl) sortEl.value = order;
-      renderProducts();
-    };
-
-    window.resetFilters = function() {
-      closeSearchBox();
-      setSort('default');
-      selectCategory('ทั้งหมด');
-    };
-
-    // Main Grid shows ONLY the first cover image of each product
-    function renderProductMedia(p, soldOut) {
-      if (p.image && p.image.trim() !== '') {
-        return `<img src="${escapeAttr(p.image)}" alt="${escapeAttr(p.name)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out ${soldOut ? 'grayscale opacity-65' : ''}" onerror="this.parentElement.innerHTML = getClothingSvg('${escapeAttr(p.category)}', '${escapeAttr(p.name)}')" />`;
-      }
-      return getClothingSvg(p.category, p.name);
-    }
-
-    function renderProducts() {
-      const grid = document.getElementById('product-grid');
-      const empty = document.getElementById('empty-state');
-      const countEl = document.getElementById('product-count');
-
-      let list = products.filter(p => {
-        const matchCat = selectedCategory === 'ทั้งหมด' || p.category === selectedCategory;
-        const matchSearch = !searchQuery ||
-          (p.name && p.name.toLowerCase().includes(searchQuery)) ||
-          (p.category && p.category.toLowerCase().includes(searchQuery));
-        return matchCat && matchSearch;
-      });
-
-      if (sortOrder === 'price_asc') {
-        list.sort((a, b) => Number(a.price) - Number(b.price));
-      } else if (sortOrder === 'price_desc') {
-        list.sort((a, b) => Number(b.price) - Number(a.price));
-      }
-
-      countEl.textContent = `${list.length} รายการ`;
-
-      if (list.length === 0) {
-        grid.style.display = 'none';
-        empty.style.display = 'block';
-        return;
-      }
-
-      empty.style.display = 'none';
-      grid.style.display = 'grid';
-
-      grid.innerHTML = list.map((p, index) => {
-        const soldOut = isProductSoldOut(p);
-        const totalStock = getTotalStock(p);
-        const availSizes = getAvailableSizesWithStock(p);
-        const staggerDelay = Math.min(index * 45, 450);
-
-        return `
-          <div
-            onclick="openProductModal('${p.id}')"
-            style="animation-delay: ${staggerDelay}ms;"
-            class="product-card-anim product-card-hover group bg-white rounded-2xl border border-neutral-200 hover:border-[#111111] overflow-hidden cursor-pointer flex flex-col active:scale-[0.98] ${soldOut ? 'opacity-80' : ''}"
-          >
-            <div class="card-shine relative aspect-square bg-neutral-100 overflow-hidden">
-              ${renderProductMedia(p, soldOut)}
-              <span class="absolute top-2 left-2 bg-white/95 backdrop-blur-xs text-[#111111] text-[10px] font-bold px-2 py-0.5 rounded-md border border-neutral-200 z-10">
-                ${escapeHtml(p.category || 'เสื้อผ้า')}
-              </span>
-              ${!soldOut ? `
-                <span class="absolute bottom-2 right-2 bg-[#111111]/90 text-white text-[10px] font-bold px-2 py-0.5 rounded-md z-10">
-                  เหลือ ${totalStock} ตัว
-                </span>
-              ` : `
-                <div class="absolute inset-0 bg-black/55 flex items-center justify-center p-2 z-10">
-                  <span class="bg-[#111111] text-white border-2 border-white px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold tracking-wider shadow-lg">
-                    สินค้าหมด
-                  </span>
-                </div>
-              `}
-            </div>
-            <div class="p-3 sm:p-3.5 flex-1 flex flex-col justify-between">
-              <div>
-                <h4 class="text-sm font-bold text-[#111111] line-clamp-2 leading-snug group-hover:underline">
-                  ${escapeHtml(p.name)}
-                </h4>
-                <div class="flex flex-wrap gap-1 mt-2">
-                  ${availSizes.length > 0
-                    ? availSizes.map(s => `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-neutral-100 text-[#111111] border border-neutral-300">${escapeHtml(s.size)} (${s.count})</span>`).join('')
-                    : `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-400 border border-neutral-200">หมดทุกไซซ์</span>`
-                  }
-                </div>
-              </div>
-              <div class="mt-3 pt-2 border-t border-neutral-100 flex items-end justify-between gap-2">
-                <div class="text-lg sm:text-xl font-extrabold text-[#111111] leading-none">
-                  ฿${Number(p.price).toLocaleString()}
-                </div>
-                ${soldOut
-                  ? `<span class="text-[11px] font-bold bg-neutral-200 text-neutral-600 px-2.5 py-1 rounded-lg">สินค้าหมด</span>`
-                  : `<span class="text-[11px] font-bold bg-[#111111] text-white px-2.5 py-1 rounded-lg group-hover:px-3 transition-all">เลือกไซซ์</span>`
-                }
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    // ==================== PRODUCT DETAIL MODAL & MULTI-ANGLE GALLERY ====================
-    window.openProductModal = function(productId) {
-      const prod = products.find(p => p.id === productId);
-      if (!prod) return;
-      activeProduct = prod;
-      activeDetailQty = 1;
-      activeGalleryImages = getProductAllImages(prod);
-      activeGalleryIndex = 0;
-
-      const soldOut = isProductSoldOut(prod);
-      const totalStock = getTotalStock(prod);
-      const st = normalizeStock(prod.stock);
-      const availSizes = SIZES_LIST.filter(sz => st[sz] > 0);
-      activeSelectedSize = !soldOut && availSizes.length > 0 ? availSizes[0] : '';
-
-      renderDetailGallery();
-
-      document.getElementById('detail-category').textContent = prod.category || 'เสื้อผ้า';
-      document.getElementById('detail-name').textContent = prod.name;
-      document.getElementById('detail-price').textContent = `฿${Number(prod.price).toLocaleString()}`;
-      document.getElementById('detail-total-stock').textContent = soldOut ? '0 ตัว (หมด)' : `${totalStock} ตัว`;
-      document.getElementById('detail-desc').textContent = prod.description || 'เสื้อผ้าคัดเกรด พร้อมส่งในโรงเรียน';
-
-      document.getElementById('detail-soldout-banner').style.display = soldOut ? 'block' : 'none';
-      document.getElementById('btn-detail-add-cart').disabled = soldOut;
-      document.getElementById('btn-detail-buy-now').disabled = soldOut;
-
-      renderDetailSizes();
-      updateDetailQtyUI();
-      openAnimatedModal('product-modal', 'flex');
-    };
-
-    function renderDetailGallery() {
-      if (!activeProduct) return;
-      const imgWrap = document.getElementById('detail-image-wrap');
-      const thumbsWrap = document.getElementById('detail-gallery-thumbs');
-      const soldOut = isProductSoldOut(activeProduct);
-      const currentImg = activeGalleryImages[activeGalleryIndex] || '';
-
-      imgWrap.innerHTML = `
-        ${currentImg
-          ? `<img src="${escapeAttr(currentImg)}" alt="${escapeAttr(activeProduct.name)}" class="animate-gallery-swap w-full h-full object-cover ${soldOut ? 'grayscale opacity-65' : ''}" onerror="this.parentElement.innerHTML = getClothingSvg('${escapeAttr(activeProduct.category)}', '${escapeAttr(activeProduct.name)}')" />`
-          : getClothingSvg(activeProduct.category, activeProduct.name)
-        }
-        ${activeGalleryImages.length > 1 ? `
-          <span class="absolute bottom-2.5 left-2.5 bg-[#111111]/85 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full">
-            มุมที่ ${activeGalleryIndex + 1} / ${activeGalleryImages.length}
-          </span>
-        ` : ''}
-        ${soldOut ? `
-          <div class="absolute inset-0 bg-black/55 flex items-center justify-center">
-            <span class="bg-[#111111] text-white border-2 border-white px-4 py-1.5 rounded-xl text-sm font-extrabold tracking-wider">สินค้าหมด</span>
-          </div>
-        ` : ''}
-      `;
-
-      if (activeGalleryImages.length > 1) {
-        thumbsWrap.style.display = 'flex';
-        thumbsWrap.innerHTML = activeGalleryImages.map((url, idx) => `
-          <button
-            type="button"
-            onclick="selectGalleryImage(${idx})"
-            class="w-14 h-14 rounded-xl overflow-hidden shrink-0 border-2 transition-all duration-200 active:scale-90 ${
-              idx === activeGalleryIndex
-                ? 'border-[#111111] scale-105 shadow-sm'
-                : 'border-neutral-200 opacity-60 hover:opacity-100'
-            }"
-          >
-            <img src="${escapeAttr(url)}" alt="มุมที่ ${idx + 1}" class="w-full h-full object-cover" />
-          </button>
-        `).join('');
-      } else {
-        thumbsWrap.style.display = 'none';
-        thumbsWrap.innerHTML = '';
-      }
-    }
-
-    window.selectGalleryImage = function(idx) {
-      if (idx === activeGalleryIndex) return;
-      activeGalleryIndex = idx;
-      renderDetailGallery();
-    };
-
-    function renderDetailSizes() {
-      const container = document.getElementById('detail-size-options');
-      const hintEl = document.getElementById('detail-size-stock-hint');
-      const st = normalizeStock(activeProduct.stock);
-      const soldOut = isProductSoldOut(activeProduct);
-
-      const sizesToShow = SIZES_LIST.filter(sz => st[sz] > 0);
-      const displayList = sizesToShow.length > 0 ? SIZES_LIST.filter(sz => sz !== 'Freesize' || st.Freesize > 0) : SIZES_LIST;
-
-      container.innerHTML = displayList.map(sz => {
-        const remaining = soldOut ? 0 : st[sz];
-        const disabled = remaining <= 0;
-        const isSelected = activeSelectedSize === sz && !disabled;
-
-        return `
-          <button
-            type="button"
-            ${disabled ? 'disabled' : `onclick="selectDetailSize('${escapeAttr(sz)}')"`}
-            class="min-w-[68px] px-3 py-2 rounded-xl text-xs font-extrabold border-2 transition-all duration-200 active:scale-95 ${
-              disabled
-                ? 'bg-neutral-100 text-neutral-400 border-neutral-200 line-through cursor-not-allowed'
-                : isSelected
-                  ? 'bg-[#111111] text-white border-[#111111] animate-size-select shadow-sm'
-                  : 'bg-white text-[#111111] border-neutral-300 hover:border-[#111111]'
-            }"
-          >
-            ${escapeHtml(sz)} (${remaining})
-          </button>
-        `;
-      }).join('');
-
-      if (activeSelectedSize && !soldOut) {
-        const rem = st[activeSelectedSize] || 0;
-        const inCart = getCartQtyForProductSize(activeProduct.id, activeSelectedSize);
-        const canAdd = Math.max(0, rem - inCart);
-        hintEl.textContent = inCart > 0
-          ? `ไซซ์ ${activeSelectedSize} เหลือ ${rem} ตัว (ในตะกร้าแล้ว ${inCart} ตัว)`
-          : `ไซซ์ ${activeSelectedSize} เหลือ ${rem} ตัว`;
-        if (activeDetailQty > Math.max(1, canAdd)) {
-          activeDetailQty = Math.max(1, canAdd);
-        }
-      } else {
-        hintEl.textContent = soldOut ? 'สินค้าหมด' : '';
-      }
-    }
-
-    window.selectDetailSize = function(sz) {
-      activeSelectedSize = sz;
-      activeDetailQty = 1;
-      renderDetailSizes();
-      updateDetailQtyUI();
-    };
-
-    window.adjustDetailQty = function(delta) {
-      if (!activeProduct || !activeSelectedSize || isProductSoldOut(activeProduct)) return;
-      const st = normalizeStock(activeProduct.stock);
-      const rem = st[activeSelectedSize] || 0;
-      const inCart = getCartQtyForProductSize(activeProduct.id, activeSelectedSize);
-      const maxCanAdd = Math.max(1, rem - inCart);
-      activeDetailQty = Math.min(maxCanAdd, Math.max(1, activeDetailQty + delta));
-      updateDetailQtyUI();
-    };
-
-    function updateDetailQtyUI() {
-      const qtyEl = document.getElementById('detail-qty');
-      const minusBtn = document.getElementById('btn-detail-qty-minus');
-      const plusBtn = document.getElementById('btn-detail-qty-plus');
-      if (!qtyEl) return;
-      qtyEl.textContent = activeDetailQty;
-
-      if (!activeProduct || !activeSelectedSize || isProductSoldOut(activeProduct)) {
-        minusBtn.disabled = true;
-        plusBtn.disabled = true;
-        return;
-      }
-      const st = normalizeStock(activeProduct.stock);
-      const rem = st[activeSelectedSize] || 0;
-      const inCart = getCartQtyForProductSize(activeProduct.id, activeSelectedSize);
-      const maxCanAdd = Math.max(1, rem - inCart);
-      minusBtn.disabled = activeDetailQty <= 1;
-      plusBtn.disabled = activeDetailQty >= maxCanAdd;
-    }
-
-    window.closeProductModal = function() {
-      closeAnimatedModal('product-modal', () => {
-        activeProduct = null;
-      });
-    };
-
-    window.addCurrentProductToCart = function(buyNow) {
-      if (!activeProduct || isProductSoldOut(activeProduct)) return;
-      if (!activeSelectedSize) {
-        showToast('กรุณาเลือกไซซ์ก่อนสั่งซื้อ', 'error');
-        return;
-      }
-      const st = normalizeStock(activeProduct.stock);
-      const rem = st[activeSelectedSize] || 0;
-      const inCart = getCartQtyForProductSize(activeProduct.id, activeSelectedSize);
-      if (inCart + activeDetailQty > rem) {
-        showToast(`ไซซ์ ${activeSelectedSize} เหลือสินค้าไม่เพียงพอ`, 'error');
-        return;
-      }
-
-      const existing = cart.find(i => i.productId === activeProduct.id && i.size === activeSelectedSize);
-      if (existing) {
-        existing.qty += activeDetailQty;
-      } else {
-        cart.push({
-          productId: activeProduct.id,
-          name: activeProduct.name,
-          price: Number(activeProduct.price),
-          size: activeSelectedSize,
-          qty: activeDetailQty,
-          image: activeProduct.image || '',
-          category: activeProduct.category || ''
-        });
-      }
-
-      saveLocal(STORAGE_KEYS.CART, cart);
-      renderCartUI(true);
-      closeProductModal();
-
-      if (buyNow) {
-        setTimeout(() => proceedToCheckout(), 180);
-      } else {
-        showToast('เพิ่มสินค้าลงตะกร้าแล้ว');
-      }
-    };
-
-    // ==================== CART DRAWER (SLIDE-OVER) ====================
-    window.openCartDrawer = function() {
-      renderCartUI(false);
-      openAnimatedDrawer('cart-drawer-overlay');
-    };
-
-    window.closeCartDrawer = function() {
-      closeAnimatedDrawer('cart-drawer-overlay');
-    };
-
-    function renderCartUI(animateBadge = false) {
-      const badge = document.getElementById('cart-badge');
-      const drawerCount = document.getElementById('drawer-cart-count');
-      const container = document.getElementById('cart-items-container');
-      const totalEl = document.getElementById('cart-total-price');
-      const checkoutBtn = document.getElementById('btn-proceed-checkout');
-
-      const totalQty = cart.reduce((sum, i) => sum + i.qty, 0);
-      const totalPrice = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
-
-      badge.textContent = totalQty;
-      if (animateBadge) {
-        badge.classList.remove('animate-badge-pop');
-        void badge.offsetWidth;
-        badge.classList.add('animate-badge-pop');
-      }
-      drawerCount.textContent = totalQty;
-      totalEl.textContent = `฿${totalPrice.toLocaleString()}`;
-      checkoutBtn.disabled = cart.length === 0;
-
-      if (cart.length === 0) {
-        container.innerHTML = `
-          <div class="bg-white border border-neutral-200 rounded-2xl p-8 text-center animate-tab-content">
-            <div class="text-3xl mb-2">🛍️</div>
-            <p class="text-sm font-bold text-[#111111]">ตะกร้าสินค้ายังว่างอยู่</p>
-            <p class="text-xs text-neutral-500 mt-1">เลือกเสื้อผ้าที่ชอบจากหน้าร้านได้เลย</p>
-          </div>
-        `;
-        return;
-      }
-
-      container.innerHTML = cart.map((item, idx) => `
-        <div class="bg-white border border-neutral-200 rounded-xl p-3 flex items-center gap-3 transition-all hover:border-neutral-400">
-          <div class="w-16 h-16 rounded-lg overflow-hidden bg-neutral-100 border border-neutral-200 shrink-0">
-            ${item.image ? `<img src="${escapeAttr(item.image)}" alt="" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML = getClothingSvg('${escapeAttr(item.category)}', '${escapeAttr(item.name)}')" />` : getClothingSvg(item.category, item.name)}
-          </div>
-          <div class="flex-1 min-w-0">
-            <h5 class="text-xs sm:text-sm font-bold text-[#111111] truncate">${escapeHtml(item.name)}</h5>
-            <div class="flex items-center gap-2 mt-1">
-              <span class="text-[11px] font-extrabold bg-[#111111] text-white px-2 py-0.5 rounded">ไซซ์ ${escapeHtml(item.size)}</span>
-              <span class="text-xs font-extrabold text-[#111111]">฿${(item.price * item.qty).toLocaleString()}</span>
-            </div>
-            <div class="flex items-center justify-between mt-2">
-              <div class="flex items-center border border-neutral-300 rounded-lg overflow-hidden">
-                <button type="button" onclick="updateCartItemQty(${idx}, -1)" class="w-6 h-6 text-xs font-bold hover:bg-neutral-100 active:scale-90 transition-transform">-</button>
-                <span class="w-7 text-center text-xs font-bold">${item.qty}</span>
-                <button type="button" onclick="updateCartItemQty(${idx}, 1)" class="w-6 h-6 text-xs font-bold hover:bg-neutral-100 active:scale-90 transition-transform">+</button>
-              </div>
-              <button type="button" onclick="removeCartItem(${idx})" class="text-[11px] font-bold text-neutral-400 hover:text-red-600 transition-colors">ลบ</button>
-            </div>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    window.updateCartItemQty = function(idx, delta) {
-      const item = cart[idx];
-      if (!item) return;
-      const prod = products.find(p => p.id === item.productId);
-      const maxStock = prod ? (normalizeStock(prod.stock)[item.size] || 0) : item.qty;
-
-      const nextQty = item.qty + delta;
-      if (nextQty <= 0) {
-        cart.splice(idx, 1);
-      } else if (nextQty > maxStock) {
-        showToast(`ไซซ์ ${item.size} มีสินค้าสูงสุด ${maxStock} ตัว`, 'error');
-        return;
-      } else {
-        item.qty = nextQty;
-      }
-      saveLocal(STORAGE_KEYS.CART, cart);
-      renderCartUI(true);
-    };
-
-    window.removeCartItem = function(idx) {
-      cart.splice(idx, 1);
-      saveLocal(STORAGE_KEYS.CART, cart);
-      renderCartUI(true);
-    };
-
-    // ==================== CHECKOUT & STOCK DEDUCTION ====================
-    window.proceedToCheckout = function() {
-      if (cart.length === 0) return;
-      if (!currentUser) {
-        closeCartDrawer();
-        setTimeout(() => openAuthModal(), 180);
-        showToast('กรุณาเข้าสู่ระบบก่อนทำการสั่งซื้อ');
-        return;
-      }
-      closeCartDrawer();
-      const summaryList = document.getElementById('checkout-summary-list');
-      const totalEl = document.getElementById('checkout-total');
-      const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
-
-      summaryList.innerHTML = cart.map(i => `
-        <div class="flex items-center justify-between text-xs">
-          <span class="truncate pr-2 font-medium">${escapeHtml(i.name)} <strong class="text-[#111111]">(${escapeHtml(i.size)} x${i.qty})</strong></span>
-          <span class="font-bold shrink-0">฿${(i.price * i.qty).toLocaleString()}</span>
-        </div>
-      `).join('');
-      totalEl.textContent = `฿${total.toLocaleString()}`;
-      setTimeout(() => openAnimatedModal('checkout-modal', 'flex'), 160);
-    };
-
-    window.closeCheckoutModal = function() {
-      closeAnimatedModal('checkout-modal');
-    };
-
-    window.handleCheckoutSubmit = async function(e) {
-      e.preventDefault();
-      if (cart.length === 0) return;
-
-      const realName = document.getElementById('checkout-realname').value.trim();
-      const location = document.getElementById('checkout-location').value.trim();
-      const deliveryTime = document.getElementById('checkout-time').value.trim();
-
-      for (const item of cart) {
-        const prod = products.find(p => p.id === item.productId);
-        if (!prod || isProductSoldOut(prod)) {
-          showToast(`ขออภัย "${item.name}" สินค้าหมดแล้ว`, 'error');
-          return;
-        }
-        const st = normalizeStock(prod.stock);
-        if ((st[item.size] || 0) < item.qty) {
-          showToast(`ขออภัย "${item.name}" ไซซ์ ${item.size} เหลือไม่เพียงพอ`, 'error');
-          return;
-        }
-      }
-
-      for (const item of cart) {
-        const prod = products.find(p => p.id === item.productId);
-        if (prod) {
-          const st = normalizeStock(prod.stock);
-          st[item.size] = Math.max(0, st[item.size] - item.qty);
-          prod.stock = st;
-          if (getTotalStock(prod) <= 0) {
-            prod.soldOut = true;
-          }
-          await syncProductToCloud(prod);
-        }
-      }
-
-      const totalAmount = cart.reduce((s, i) => s + i.price * i.qty, 0);
-      const newOrder = {
-        id: 'ORD-' + Date.now().toString().slice(-6),
-        username: currentUser ? currentUser.username : 'guest',
-        realName,
-        location,
-        deliveryTime,
-        items: JSON.parse(JSON.stringify(cart)),
-        total: totalAmount,
-        status: 'รอดำเนินการ',
-        createdAt: Date.now(),
-        createdAtText: new Date().toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })
-      };
-
-      orders.unshift(newOrder);
-      await syncOrderToCloud(newOrder);
-
-      cart = [];
-      saveLocal(STORAGE_KEYS.CART, cart);
-      renderCartUI(false);
-      renderProducts();
-      refreshAdminDashboardStats();
-
-      closeCheckoutModal();
-      document.getElementById('checkout-form').reset();
-
-      document.getElementById('receipt-details').innerHTML = `
-        <div class="flex justify-between"><span class="text-neutral-500">เลขที่ออเดอร์:</span><strong class="text-[#111111]">#${escapeHtml(newOrder.id)}</strong></div>
-        <div class="flex justify-between"><span class="text-neutral-500">ผู้รับ:</span><strong class="text-[#111111]">${escapeHtml(newOrder.realName)}</strong></div>
-        <div class="flex justify-between"><span class="text-neutral-500">สถานที่ส่ง:</span><strong class="text-[#111111]">${escapeHtml(newOrder.location)}</strong></div>
-        <div class="flex justify-between"><span class="text-neutral-500">เวลานัดรับ:</span><strong class="text-[#111111]">${escapeHtml(newOrder.deliveryTime)}</strong></div>
-        <div class="pt-2 border-t border-neutral-200 flex justify-between text-sm"><span class="font-bold">ยอดชำระ:</span><strong class="font-extrabold text-[#111111]">฿${newOrder.total.toLocaleString()}</strong></div>
-      `;
-      setTimeout(() => openAnimatedModal('receipt-modal', 'flex'), 220);
-    };
-
-    window.closeReceiptModal = function() {
-      closeAnimatedModal('receipt-modal');
-    };
-
-    // ==================== CUSTOMER MY ORDERS ====================
-    window.openMyOrdersModal = function() {
-      if (!currentUser) {
-        openAuthModal();
-        return;
-      }
-      renderMyOrders();
-      openAnimatedModal('my-orders-modal', 'flex');
-    };
-
-    window.closeMyOrdersModal = function() {
-      closeAnimatedModal('my-orders-modal');
-    };
-
-    function renderMyOrders() {
-      const listEl = document.getElementById('my-orders-list');
-      if (!listEl || !currentUser) return;
-
-      const myOrders = orders.filter(o => o.username && o.username.toLowerCase() === currentUser.username.toLowerCase());
-      if (myOrders.length === 0) {
-        listEl.innerHTML = `
-          <div class="bg-white border border-neutral-200 rounded-2xl p-8 text-center animate-tab-content">
-            <p class="text-sm font-bold text-[#111111]">ยังไม่มีประวัติคำสั่งซื้อ</p>
-            <p class="text-xs text-neutral-500 mt-1">เมื่อคุณสั่งซื้อสินค้า สถานะการจัดส่งจะแสดงที่นี่</p>
-          </div>
-        `;
-        return;
-      }
-
-      listEl.innerHTML = myOrders.map((o, idx) => {
-        const badgeStyle = o.status === 'จัดส่งสำเร็จแล้ว'
-          ? 'bg-[#111111] text-white'
-          : o.status === 'ยกเลิกแล้ว'
-            ? 'bg-neutral-200 text-neutral-600 line-through'
-            : 'bg-white text-[#111111] border-2 border-[#111111]';
-
-        return `
-          <div style="animation-delay: ${Math.min(idx * 40, 300)}ms;" class="product-card-anim bg-white border-2 border-neutral-200 rounded-2xl p-4 space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="text-xs font-extrabold text-[#111111]">#${escapeHtml(o.id)} <span class="text-neutral-400 font-normal ml-1">${escapeHtml(o.createdAtText || '')}</span></div>
-              <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${badgeStyle}">${escapeHtml(o.status)}</span>
-            </div>
-            <div class="space-y-1 text-xs border-y border-neutral-100 py-2">
-              ${(o.items || []).map(i => `
-                <div class="flex justify-between">
-                  <span>${escapeHtml(i.name)} <strong>(${escapeHtml(i.size)} x${i.qty})</strong></span>
-                  <span class="font-bold">฿${(i.price * i.qty).toLocaleString()}</span>
-                </div>
-              `).join('')}
-            </div>
-            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span class="text-neutral-600">📍 ${escapeHtml(o.location)} • ⏰ ${escapeHtml(o.deliveryTime)}</span>
-              <span class="font-extrabold text-sm text-[#111111]">รวม ฿${Number(o.total).toLocaleString()}</span>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    // ==================== ADMIN DASHBOARD & RESET DATA VERIFICATION ====================
-    window.openAdminModal = function() {
-      if (!currentUser || currentUser.role !== 'admin') return;
-      refreshAdminDashboardStats();
-      renderAdminOrders();
-      renderAdminProducts();
-      document.getElementById('setting-announcement-enabled').checked = !!announcement.enabled;
-      document.getElementById('setting-announcement-text').value = announcement.text || '';
-      document.getElementById('admin-sec-username').value = adminCreds.username;
-      document.getElementById('admin-sec-password').value = '';
-      openAnimatedModal('admin-modal', 'flex');
-    };
-
-    window.closeAdminModal = function() {
-      closeAnimatedModal('admin-modal');
-    };
-
-    window.openResetMetricsModal = function() {
-      if (!currentUser || currentUser.role !== 'admin') return;
-      document.getElementById('reset-metrics-error').style.display = 'none';
-      document.getElementById('reset-metrics-form').reset();
-      openAnimatedModal('reset-metrics-modal', 'flex');
-      setTimeout(() => document.getElementById('reset-admin-username').focus(), 140);
-    };
-
-    window.closeResetMetricsModal = function() {
-      closeAnimatedModal('reset-metrics-modal');
-    };
-
-    window.handleResetMetricsSubmit = async function(e) {
-      e.preventDefault();
-      const inputUser = document.getElementById('reset-admin-username').value.trim();
-      const inputPass = document.getElementById('reset-admin-password').value.trim();
-      const errBox = document.getElementById('reset-metrics-error');
-
-      if (inputUser.toLowerCase() !== adminCreds.username.toLowerCase() || inputPass !== adminCreds.password) {
-        errBox.textContent = 'Username หรือ Password แอดมินไม่ถูกต้อง ไม่สามารถรีเซ็ตข้อมูลได้';
-        errBox.style.display = 'block';
-        return;
-      }
-
-      const oldOrderIds = orders.map(o => o.id);
-      orders = [];
-      saveLocal(STORAGE_KEYS.ORDERS, orders);
-
-      if (useFirebase && db) {
-        for (const oid of oldOrderIds) {
-          try {
-            await deleteDoc(doc(db, 'orders', oid));
-          } catch (err) {
-            console.error('Firebase delete order error:', err);
-          }
-        }
-      }
-
-      refreshAdminDashboardStats();
-      renderAdminOrders();
-      renderMyOrders();
-      closeResetMetricsModal();
-      showToast('รีเซ็ตข้อมูลยอดขายและออเดอร์ทั้งหมดเป็น 0 เรียบร้อยแล้ว');
-    };
-
-    function refreshAdminDashboardStats() {
-      const completedOrders = orders.filter(o => o.status === 'จัดส่งสำเร็จแล้ว');
-      const pendingOrders = orders.filter(o => o.status === 'รอดำเนินการ');
-      const cancelledOrders = orders.filter(o => o.status === 'ยกเลิกแล้ว');
-
-      const soldPieces = completedOrders.reduce((sum, o) => {
-        return sum + (o.items || []).reduce((s, item) => s + (Number(item.qty) || 0), 0);
-      }, 0);
-      const totalRevenue = completedOrders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
-
-      const kpiSold = document.getElementById('kpi-sold-pieces');
-      const kpiRev = document.getElementById('kpi-total-revenue');
-      const kpiPend = document.getElementById('kpi-pending-orders');
-      if (kpiSold) kpiSold.textContent = soldPieces.toLocaleString();
-      if (kpiRev) kpiRev.textContent = `฿${totalRevenue.toLocaleString()}`;
-      if (kpiPend) kpiPend.textContent = pendingOrders.length.toLocaleString();
-
-      const headerBadge = document.getElementById('header-admin-pending');
-      const tabBadge = document.getElementById('admin-pending-badge');
-      if (headerBadge) {
-        headerBadge.textContent = pendingOrders.length;
-        headerBadge.style.display = pendingOrders.length > 0 ? 'inline-block' : 'none';
-      }
-      if (tabBadge) tabBadge.textContent = pendingOrders.length;
-
-      const cPend = document.getElementById('count-order-pending');
-      const cComp = document.getElementById('count-order-completed');
-      const cCanc = document.getElementById('count-order-cancelled');
-      const cAll = document.getElementById('count-order-all');
-      if (cPend) cPend.textContent = pendingOrders.length;
-      if (cComp) cComp.textContent = completedOrders.length;
-      if (cCanc) cCanc.textContent = cancelledOrders.length;
-      if (cAll) cAll.textContent = orders.length;
-    }
-
-    window.switchAdminTab = function(tab) {
-      const tabs = ['orders', 'products', 'settings'];
-      tabs.forEach(t => {
-        const btn = document.getElementById(`admin-tab-${t}`);
-        const view = document.getElementById(`admin-view-${t}`);
-        if (t === tab) {
-          btn.className = 'py-3 text-xs sm:text-sm font-bold bg-white text-[#111111] border-r border-neutral-300 flex items-center justify-center gap-1.5 transition-colors';
-          view.style.display = t === 'products' ? 'grid' : 'block';
-        } else {
-          btn.className = 'py-3 text-xs sm:text-sm font-semibold text-neutral-600 hover:text-[#111111] border-r border-neutral-300 flex items-center justify-center gap-1.5 transition-colors';
-          view.style.display = 'none';
-        }
-      });
-      if (tab === 'orders') renderAdminOrders();
-      if (tab === 'products') {
-        renderAdminProducts();
-        updateStockSummaryBanner();
-      }
-    };
-
-    window.switchAdminOrderFilter = function(statusFilter) {
-      adminOrderFilter = statusFilter;
-      document.querySelectorAll('.order-subtab').forEach(btn => {
-        if (btn.dataset.orderTab === statusFilter) {
-          btn.className = 'order-subtab px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-[#111111] bg-[#111111] text-white active:scale-95 transition-all flex items-center gap-1.5 animate-size-select';
-        } else {
-          btn.className = 'order-subtab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border border-neutral-300 bg-white text-neutral-700 hover:border-[#111111] active:scale-95 transition-all flex items-center gap-1.5';
-        }
-      });
-      renderAdminOrders();
-    };
-
-    function renderAdminOrders() {
-      const container = document.getElementById('admin-orders-list');
-      if (!container) return;
-
-      const filtered = adminOrderFilter === 'ทั้งหมด'
-        ? orders
-        : orders.filter(o => o.status === adminOrderFilter);
-
-      if (filtered.length === 0) {
-        container.innerHTML = `
-          <div class="bg-white border border-neutral-200 rounded-2xl p-8 text-center text-sm text-neutral-500 font-semibold animate-tab-content">
-            ไม่มีรายการออเดอร์ในหมวด "${escapeHtml(adminOrderFilter)}"
-          </div>
-        `;
-        return;
-      }
-
-      container.innerHTML = filtered.map((o, idx) => `
-        <div style="animation-delay: ${Math.min(idx * 35, 300)}ms;" class="product-card-anim bg-white border-2 border-neutral-200 rounded-2xl p-4 sm:p-5 space-y-3 hover:border-neutral-400 transition-colors">
-          <div class="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="text-sm font-extrabold text-[#111111]">#${escapeHtml(o.id)}</span>
-                <span class="text-xs bg-neutral-100 text-neutral-700 px-2 py-0.5 rounded font-bold">@${escapeHtml(o.username)}</span>
-                <span class="text-[11px] text-neutral-400">${escapeHtml(o.createdAtText || '')}</span>
-                ${adminOrderFilter === 'ทั้งหมด' ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-neutral-100 border border-neutral-300">${escapeHtml(o.status)}</span>` : ''}
-              </div>
-              <div class="text-xs sm:text-sm font-bold text-[#111111] mt-1">
-                ผู้รับ: ${escapeHtml(o.realName)} • 📍 ${escapeHtml(o.location)} • ⏰ ${escapeHtml(o.deliveryTime)}
-              </div>
-            </div>
-            <div class="text-right">
-              <span class="text-lg font-extrabold text-[#111111]">฿${Number(o.total).toLocaleString()}</span>
-            </div>
-          </div>
-
-          <div class="bg-[#F7F7F7] rounded-xl p-3 space-y-1 text-xs">
-            ${(o.items || []).map(i => `
-              <div class="flex justify-between">
-                <span>${escapeHtml(i.name)} <strong class="text-[#111111]">[ไซซ์ ${escapeHtml(i.size)} x${i.qty}]</strong></span>
-                <span class="font-bold">฿${(i.price * i.qty).toLocaleString()}</span>
-              </div>
-            `).join('')}
-          </div>
-
-          <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
-            ${o.status === 'รอดำเนินการ' ? `
-              <button type="button" onclick="updateOrderStatus('${o.id}', 'ยกเลิกแล้ว')" class="px-3.5 py-2 rounded-xl border border-neutral-300 text-xs font-bold text-neutral-600 hover:border-red-600 hover:text-red-600 active:scale-95 transition-all">
-                ยกเลิก &amp; คืนสต็อก
-              </button>
-              <button type="button" onclick="updateOrderStatus('${o.id}', 'จัดส่งสำเร็จแล้ว')" class="px-4 py-2 rounded-xl bg-[#111111] text-white text-xs font-extrabold hover:bg-neutral-800 active:scale-95 transition-all">
-                ✓ กดส่งแล้ว
-              </button>
-            ` : `
-              <button type="button" onclick="updateOrderStatus('${o.id}', 'รอดำเนินการ')" class="px-3.5 py-1.5 rounded-xl border border-neutral-300 text-xs font-bold text-neutral-600 hover:border-[#111111] hover:text-[#111111] active:scale-95 transition-all">
-                ย้อนกลับเป็นรอดำเนินการ
-              </button>
-            `}
-          </div>
-        </div>
-      `).join('');
-    }
-
-    window.updateOrderStatus = async function(orderId, newStatus) {
-      const order = orders.find(o => o.id === orderId);
-      if (!order) return;
-      const oldStatus = order.status;
-      if (oldStatus === newStatus) return;
-
-      if (newStatus === 'ยกเลิกแล้ว' && oldStatus !== 'ยกเลิกแล้ว') {
-        for (const item of (order.items || [])) {
-          const prod = products.find(p => p.id === item.productId);
-          if (prod) {
-            const st = normalizeStock(prod.stock);
-            st[item.size] = (st[item.size] || 0) + item.qty;
-            prod.stock = st;
-            if (getTotalStock(prod) > 0) prod.soldOut = false;
-            await syncProductToCloud(prod);
-          }
-        }
-      } else if (oldStatus === 'ยกเลิกแล้ว' && newStatus !== 'ยกเลิกแล้ว') {
-        for (const item of (order.items || [])) {
-          const prod = products.find(p => p.id === item.productId);
-          if (prod) {
-            const st = normalizeStock(prod.stock);
-            st[item.size] = Math.max(0, (st[item.size] || 0) - item.qty);
-            prod.stock = st;
-            if (getTotalStock(prod) <= 0) prod.soldOut = true;
-            await syncProductToCloud(prod);
-          }
-        }
-      }
-
-      order.status = newStatus;
-      await syncOrderToCloud(order);
-      refreshAdminDashboardStats();
-      renderAdminOrders();
-      renderProducts();
-      renderAdminProducts();
-      showToast(`อัปเดตสถานะออเดอร์ #${order.id} เป็น "${newStatus}" แล้ว`);
-    };
-
-    // ==================== ADMIN PRODUCT & PER-SIZE STOCK MANAGEMENT ====================
-    window.stepSizeStock = function(size, delta) {
-      const input = document.getElementById(`stock-input-${size}`);
-      if (!input) return;
-      const val = Math.max(0, (parseInt(input.value, 10) || 0) + delta);
-      input.value = val;
-      updateStockSummaryBanner();
-    };
-
-    window.resetStockInputsToZero = function() {
-      SIZES_LIST.forEach(sz => {
-        const el = document.getElementById(`stock-input-${sz}`);
-        if (el) el.value = 0;
-      });
-      updateStockSummaryBanner();
-    };
-
-    window.updateStockSummaryBanner = function() {
-      const banner = document.getElementById('stock-summary-banner');
-      if (!banner) return;
-      let total = 0;
-      const parts = [];
-      SIZES_LIST.forEach(sz => {
-        const el = document.getElementById(`stock-input-${sz}`);
-        const count = el ? Math.max(0, parseInt(el.value, 10) || 0) : 0;
-        total += count;
-        if (count > 0) parts.push(`${sz} (${count})`);
-      });
-      banner.textContent = total > 0
-        ? `รวมทั้งหมด ${total} ตัว: ${parts.join(', ')}`
-        : 'รวมทั้งหมด 0 ตัว (สินค้าจะขึ้นสถานะ "สินค้าหมด" อัตโนมัติ)';
-    };
-
-    window.handleImageFileUpload = function(e) {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(evt) {
-        const img = new Image();
-        img.onload = function() {
-          const canvas = document.createElement('canvas');
-          const maxDim = 650;
-          let w = img.width;
-          let h = img.height;
-          if (w > maxDim || h > maxDim) {
-            if (w > h) {
-              h = Math.round((h * maxDim) / w);
-              w = maxDim;
-            } else {
-              w = Math.round((w * maxDim) / h);
-              h = maxDim;
-            }
-          }
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, w, h);
-          uploadedImageData = canvas.toDataURL('image/jpeg', 0.8);
-          document.getElementById('admin-prod-imgurl').value = '';
-          showAdminImagePreview(uploadedImageData);
-        };
-        img.src = evt.target.result;
-      };
-      reader.readAsDataURL(file);
-    };
-
-    window.handleImageUrlInput = function(e) {
-      const url = e.target.value.trim();
-      if (url) {
-        uploadedImageData = '';
-        showAdminImagePreview(url);
-      } else if (!uploadedImageData) {
-        hideAdminImagePreview();
-      }
-    };
-
-    function showAdminImagePreview(src) {
-      const img = document.getElementById('admin-img-preview');
-      const ph = document.getElementById('admin-img-placeholder');
-      img.src = src;
-      img.style.display = 'block';
-      ph.style.display = 'none';
-    }
-
-    function hideAdminImagePreview() {
-      const img = document.getElementById('admin-img-preview');
-      const ph = document.getElementById('admin-img-placeholder');
-      img.src = '';
-      img.style.display = 'none';
-      ph.style.display = 'block';
-    }
-
-    window.handleAdminProductSubmit = async function(e) {
-      e.preventDefault();
-      const id = document.getElementById('admin-prod-id').value.trim();
-      const name = document.getElementById('admin-prod-name').value.trim();
-      const price = Math.max(1, Number(document.getElementById('admin-prod-price').value));
-      const category = document.getElementById('admin-prod-category').value;
-      const description = document.getElementById('admin-prod-desc').value.trim();
-      const imgUrl = document.getElementById('admin-prod-imgurl').value.trim();
-      const extraRaw = document.getElementById('admin-prod-extra-images').value || '';
-      const extraImages = extraRaw
-        .split(/\r?\n/)
-        .map(s => s.trim())
-        .filter(Boolean);
-
-      const stock = {};
-      SIZES_LIST.forEach(sz => {
-        const el = document.getElementById(`stock-input-${sz}`);
-        stock[sz] = el ? Math.max(0, parseInt(el.value, 10) || 0) : 0;
-      });
-      const totalStock = SIZES_LIST.reduce((s, sz) => s + stock[sz], 0);
-
-      if (id) {
-        const existing = products.find(p => p.id === id);
-        if (existing) {
-          existing.name = name;
-          existing.price = price;
-          existing.category = category;
-          existing.description = description;
-          existing.stock = stock;
-          existing.images = extraImages;
-          existing.soldOut = totalStock <= 0;
-          if (uploadedImageData) existing.image = uploadedImageData;
-          else if (imgUrl) existing.image = imgUrl;
-          await syncProductToCloud(existing);
-        }
-        showToast('บันทึกการแก้ไขสินค้าเรียบร้อย');
-      } else {
-        const newProd = {
-          id: 'p_' + Date.now(),
-          name,
-          price,
-          category,
-          stock,
-          description,
-          image: uploadedImageData || imgUrl || '',
-          images: extraImages,
-          soldOut: totalStock <= 0
-        };
-        products.unshift(newProd);
-        await syncProductToCloud(newProd);
-        showToast('เพิ่มสินค้าใหม่เข้าร้านเรียบร้อย');
-      }
-
-      resetAdminProductForm();
-      renderProducts();
-      renderAdminProducts();
-    };
-
-    window.editAdminProduct = function(productId) {
-      const prod = products.find(p => p.id === productId);
-      if (!prod) return;
-      document.getElementById('admin-form-title').textContent = 'แก้ไขสินค้า';
-      document.getElementById('btn-cancel-edit').style.display = 'inline-block';
-      document.getElementById('admin-prod-id').value = prod.id;
-      document.getElementById('admin-prod-name').value = prod.name;
-      document.getElementById('admin-prod-price').value = prod.price;
-      document.getElementById('admin-prod-category').value = prod.category;
-      document.getElementById('admin-prod-desc').value = prod.description || '';
-      document.getElementById('admin-prod-extra-images').value = Array.isArray(prod.images) ? prod.images.join('\n') : '';
-
-      const st = normalizeStock(prod.stock);
-      SIZES_LIST.forEach(sz => {
-        const el = document.getElementById(`stock-input-${sz}`);
-        if (el) el.value = st[sz];
-      });
-      updateStockSummaryBanner();
-
-      uploadedImageData = '';
-      if (prod.image) {
-        if (prod.image.startsWith('data:')) {
-          uploadedImageData = prod.image;
-          document.getElementById('admin-prod-imgurl').value = '';
-        } else {
-          document.getElementById('admin-prod-imgurl').value = prod.image;
-        }
-        showAdminImagePreview(prod.image);
-      } else {
-        document.getElementById('admin-prod-imgurl').value = '';
-        hideAdminImagePreview();
-      }
-    };
-
-    window.resetAdminProductForm = function() {
-      document.getElementById('admin-form-title').textContent = '+ เพิ่มสินค้าใหม่';
-      document.getElementById('btn-cancel-edit').style.display = 'none';
-      document.getElementById('admin-product-form').reset();
-      document.getElementById('admin-prod-id').value = '';
-      document.getElementById('admin-prod-extra-images').value = '';
-      uploadedImageData = '';
-      hideAdminImagePreview();
-      document.getElementById('stock-input-S').value = 0;
-      document.getElementById('stock-input-M').value = 0;
-      document.getElementById('stock-input-L').value = 1;
-      document.getElementById('stock-input-XL').value = 1;
-      document.getElementById('stock-input-Freesize').value = 0;
-      updateStockSummaryBanner();
-    };
-
-    window.toggleProductSoldOut = async function(productId) {
-      const prod = products.find(p => p.id === productId);
-      if (!prod) return;
-      if (!isProductSoldOut(prod)) {
-        prod.soldOut = true;
-      } else {
-        if (getTotalStock(prod) <= 0) {
-          prod.stock = { S: 0, M: 0, L: 1, XL: 0, Freesize: 0 };
-        }
-        prod.soldOut = false;
-      }
-      await syncProductToCloud(prod);
-      renderProducts();
-      renderAdminProducts();
-      showToast(prod.soldOut ? 'ตั้งสถานะเป็น "สินค้าหมด" แล้ว' : 'เปิดขายสินค้าเรียบร้อยแล้ว');
-    };
-
-    window.promptDeleteProduct = function(productId) {
-      const prod = products.find(p => p.id === productId);
-      if (!prod) return;
-      pendingDeleteId = productId;
-      document.getElementById('confirm-message').textContent = `ต้องการลบ "${prod.name}" ออกจากร้านใช่หรือไม่?`;
-      openAnimatedModal('confirm-modal', 'flex');
-    };
-
-    window.closeConfirmModal = function() {
-      closeAnimatedModal('confirm-modal', () => {
-        pendingDeleteId = null;
-      });
-    };
-
-    window.confirmDeleteProduct = async function() {
-      if (!pendingDeleteId) return;
-      const id = pendingDeleteId;
-      products = products.filter(p => p.id !== id);
-      await deleteProductFromCloud(id);
-      closeConfirmModal();
-      renderProducts();
-      renderAdminProducts();
-      showToast('ลบสินค้าเรียบร้อยแล้ว');
-    };
-
-    function renderAdminProducts() {
-      const container = document.getElementById('admin-products-list');
-      const countEl = document.getElementById('admin-prod-count');
-      if (!container) return;
-      countEl.textContent = products.length;
-
-      container.innerHTML = products.map((p, idx) => {
-        const soldOut = isProductSoldOut(p);
-        const total = getTotalStock(p);
-        const avail = getAvailableSizesWithStock(p);
-        const extraCount = Array.isArray(p.images) ? p.images.length : 0;
-
-        return `
-          <div style="animation-delay: ${Math.min(idx * 30, 250)}ms;" class="product-card-anim bg-white border border-neutral-200 rounded-xl p-3 flex items-center justify-between gap-3 hover:border-neutral-400 transition-colors ${soldOut ? 'opacity-75' : ''}">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-14 h-14 rounded-lg bg-neutral-100 border border-neutral-200 overflow-hidden shrink-0">
-                ${p.image ? `<img src="${escapeAttr(p.image)}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML = getClothingSvg('${escapeAttr(p.category)}', '${escapeAttr(p.name)}')" />` : getClothingSvg(p.category, p.name)}
-              </div>
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
-                  <h5 class="text-xs sm:text-sm font-extrabold text-[#111111] truncate">${escapeHtml(p.name)}</h5>
-                  ${soldOut ? `<span class="bg-[#111111] text-white text-[10px] font-bold px-1.5 py-0.2 rounded shrink-0">หมด</span>` : ''}
-                  ${extraCount > 0 ? `<span class="bg-neutral-100 text-neutral-600 border border-neutral-300 text-[10px] font-bold px-1.5 py-0.2 rounded shrink-0">+${extraCount} มุม</span>` : ''}
-                </div>
-                <div class="text-xs font-bold text-neutral-600 mt-0.5">
-                  ฿${Number(p.price).toLocaleString()} • คงเหลือ <strong class="text-[#111111]">${total} ตัว</strong>
-                  ${avail.length > 0 ? `(${avail.map(a => `${a.size}:${a.count}`).join(', ')})` : ''}
-                </div>
-              </div>
-            </div>
-
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="toggleProductSoldOut('${p.id}')" class="px-2.5 py-1.5 rounded-lg border border-neutral-300 text-[11px] font-bold hover:border-[#111111] active:scale-95 transition-all">
-                ${soldOut ? 'เปิดขาย' : 'ตั้งหมด'}
-              </button>
-              <button type="button" onclick="editAdminProduct('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-neutral-100 text-[#111111] text-[11px] font-bold hover:bg-neutral-200 active:scale-95 transition-all">
-                แก้ไข
-              </button>
-              <button type="button" onclick="promptDeleteProduct('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-neutral-100 text-red-600 text-[11px] font-bold hover:bg-red-50 active:scale-95 transition-all">
-                ลบ
-              </button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    // ==================== ADMIN SETTINGS (ANNOUNCEMENT & PASSWORD) ====================
-    window.handleAnnouncementSubmit = async function(e) {
-      e.preventDefault();
-      announcement = {
-        enabled: document.getElementById('setting-announcement-enabled').checked,
-        text: document.getElementById('setting-announcement-text').value.trim()
-      };
-      await syncSettingsToCloud();
-      renderAnnouncementBar();
-      showToast('อัปเดตแถบประกาศหน้าร้านเรียบร้อยแล้ว');
-    };
-
-    window.handleAdminSecuritySubmit = async function(e) {
-      e.preventDefault();
-      const newUser = document.getElementById('admin-sec-username').value.trim();
-      const newPass = document.getElementById('admin-sec-password').value.trim();
-      if (!newUser || !newPass) return;
-
-      adminCreds = { username: newUser, password: newPass };
-      currentUser = { username: newUser, role: 'admin' };
-      saveLocal(STORAGE_KEYS.SESSION, currentUser);
-      await syncSettingsToCloud();
-      renderAuthUI();
-      document.getElementById('admin-sec-password').value = '';
-      showToast('เปลี่ยนรหัสผ่านแอดมินเรียบร้อยแล้ว (ใช้รหัสใหม่นี้ตอนรีเซ็ตข้อมูลด้วย)');
-    };
-
-    // ==================== ANIMATED TOAST NOTIFICATIONS ====================
-    function showToast(msg, type = 'success') {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-      const el = document.createElement('div');
-      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-xl border-2 text-xs sm:text-sm font-bold toast-enter ${
-        type === 'error'
-          ? 'bg-white text-red-600 border-red-600'
-          : 'bg-[#111111] text-white border-white'
-      }`;
-      el.textContent = msg;
-      container.appendChild(el);
-      setTimeout(() => {
-        el.classList.remove('toast-enter');
-        el.classList.add('toast-exit');
-        setTimeout(() => el.remove(), 270);
-      }, 2700);
-    }
-
+    // ==================== UTILITIES ====================
     function escapeHtml(str) {
       return String(str || '')
         .replace(/&/g, '&amp;')
@@ -2956,11 +1117,1217 @@
         .replace(/'/g, '&#39;');
     }
 
-    function escapeAttr(str) {
-      return escapeHtml(str).replace(/`/g, '&#96;');
+    function normalizeStock(stockObj) {
+      const res = {};
+      SIZES_LIST.forEach(sz => {
+        res[sz] = Math.max(0, parseInt((stockObj && stockObj[sz]) || 0, 10) || 0);
+      });
+      return res;
     }
 
-    window.addEventListener('DOMContentLoaded', initApp);
+    function getTotalStock(prod) {
+      const st = normalizeStock(prod.stock);
+      return SIZES_LIST.reduce((sum, sz) => sum + st[sz], 0);
+    }
+
+    function getProductImages(prod) {
+      if (prod && Array.isArray(prod.images) && prod.images.length > 0) {
+        return prod.images.filter(Boolean);
+      }
+      if (prod && prod.image) return [prod.image];
+      return [FALLBACK_IMG];
+    }
+
+    function showToast(message, type = 'dark') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-red-600 text-white' : 'bg-[#111111] text-white';
+      el.className = `toast-enter pointer-events-auto ${bg} px-4 py-2.5 rounded-xl border border-white/20 shadow-xl text-xs font-bold max-w-xs`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.classList.remove('toast-enter');
+        el.classList.add('toast-exit');
+        setTimeout(() => el.remove(), 270);
+      }, 2600);
+    }
+
+    // Smooth Modal Open/Close helpers
+    function openModalEl(id, displayType = 'flex') {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('is-closing');
+      el.style.display = displayType;
+      requestAnimationFrame(() => {
+        el.classList.add('is-open');
+      });
+    }
+
+    function closeModalEl(id) {
+      const el = document.getElementById(id);
+      if (!el || el.style.display === 'none') return;
+      el.classList.remove('is-open');
+      el.classList.add('is-closing');
+      setTimeout(() => {
+        el.style.display = 'none';
+        el.classList.remove('is-closing');
+      }, 240);
+    }
+
+    function saveLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
+        localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
+        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+        localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+        localStorage.setItem(STORAGE_KEYS.CART, JSON.stringify(cart));
+      } catch (e) {
+        console.warn('LocalStorage save warning:', e);
+      }
+    }
+
+    function loadLocal() {
+      try {
+        const p = JSON.parse(localStorage.getItem(STORAGE_KEYS.PRODUCTS) || 'null');
+        const o = JSON.parse(localStorage.getItem(STORAGE_KEYS.ORDERS) || 'null');
+        const s = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || 'null');
+        const u = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || 'null');
+        const c = JSON.parse(localStorage.getItem(STORAGE_KEYS.CART) || 'null');
+        const sess = JSON.parse(localStorage.getItem(STORAGE_KEYS.SESSION) || 'null');
+
+        products = Array.isArray(p) ? p : [];
+        orders = Array.isArray(o) ? o : [];
+        settings = s ? { ...DEFAULT_SETTINGS, ...s } : { ...DEFAULT_SETTINGS };
+        users = Array.isArray(u) ? u : [];
+        cart = Array.isArray(c) ? c : [];
+        currentSession = sess || null;
+      } catch (e) {
+        products = [];
+        orders = [];
+        settings = { ...DEFAULT_SETTINGS };
+        users = [];
+        cart = [];
+        currentSession = null;
+      }
+    }
+
+    // ==================== FIREBASE INIT & REALTIME SYNC ====================
+    function setFbStatus(ok, text) {
+      const dot = document.getElementById('fb-dot');
+      const label = document.getElementById('fb-status-label');
+      if (dot) dot.className = `w-2 h-2 rounded-full ${ok ? 'bg-emerald-400' : 'bg-amber-400'}`;
+      if (label) label.textContent = text;
+    }
+
+    function initFirebase() {
+      try {
+        if (!window.firebase) throw new Error('Firebase SDK missing');
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        db = firebase.firestore();
+        isFirebaseReady = true;
+        setFbStatus(true, 'เชื่อมต่อ Firebase Firestore สำเร็จ (ออนไลน์)');
+
+        // 1. Products
+        db.collection('nfp_products').onSnapshot(snap => {
+          if (snap.empty) {
+            if (products.length === 0) {
+              products = [...DEFAULT_PRODUCTS];
+              saveLocal();
+            }
+          } else {
+            products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            products.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            saveLocal();
+          }
+          renderProducts();
+          renderAdminProducts();
+          renderAdminStats();
+        }, err => {
+          console.warn('Firestore nfp_products fallback:', err);
+          isFirebaseReady = false;
+          setFbStatus(false, 'โหมดสำรอง LocalStorage');
+          if (products.length === 0) {
+            products = [...DEFAULT_PRODUCTS];
+            saveLocal();
+            renderProducts();
+          }
+        });
+
+        // 2. Orders
+        db.collection('nfp_orders').onSnapshot(snap => {
+          orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          orders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          saveLocal();
+          renderAdminOrders();
+          renderAdminStats();
+          renderMyOrders();
+          updatePendingBadge();
+        });
+
+        // 3. Settings
+        db.collection('nfp_settings').doc('store').onSnapshot(doc => {
+          if (doc.exists) {
+            settings = { ...DEFAULT_SETTINGS, ...doc.data() };
+            saveLocal();
+            applySettingsUI();
+          }
+        });
+
+        // 4. Users
+        db.collection('nfp_users').onSnapshot(snap => {
+          users = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          saveLocal();
+        });
+      } catch (err) {
+        console.warn('Firebase init fallback:', err);
+        isFirebaseReady = false;
+        setFbStatus(false, 'โหมดสำรอง LocalStorage');
+        if (products.length === 0) {
+          products = [...DEFAULT_PRODUCTS];
+          saveLocal();
+        }
+      }
+    }
+
+    async function cloudSet(col, id, data) {
+      saveLocal();
+      if (isFirebaseReady && db) {
+        try {
+          await db.collection(col).doc(id).set(data, { merge: true });
+        } catch (e) {
+          console.warn(`Firestore set error (${col}/${id}):`, e);
+        }
+      }
+    }
+
+    async function cloudDelete(col, id) {
+      saveLocal();
+      if (isFirebaseReady && db) {
+        try {
+          await db.collection(col).doc(id).delete();
+        } catch (e) {
+          console.warn(`Firestore delete error (${col}/${id}):`, e);
+        }
+      }
+    }
+
+    // ==================== MANDATORY UNIFIED LOGIN GATE ====================
+    function toggleAuthPassword() {
+      const input = document.getElementById('auth-password');
+      if (!input) return;
+      input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    function openMandatoryLoginGate() {
+      const modal = document.getElementById('auth-modal');
+      const closeBtn = document.getElementById('btn-auth-close');
+      const errEl = document.getElementById('auth-error');
+      modal.classList.add('is-locked');
+      closeBtn.style.display = 'none';
+      errEl.style.display = 'none';
+      document.body.style.overflow = 'hidden';
+      openModalEl('auth-modal', 'flex');
+    }
+
+    function handleAuthBackdropClick() {
+      // Strictly disabled when not logged in
+      if (!currentSession) return;
+      closeAuthModal();
+    }
+
+    function closeAuthModal() {
+      if (!currentSession) return;
+      document.body.style.overflow = '';
+      closeModalEl('auth-modal');
+    }
+
+    // Prevent Escape key from closing mandatory login gate
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !currentSession) {
+        e.preventDefault();
+      }
+    });
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      const username = document.getElementById('auth-username').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const errEl = document.getElementById('auth-error');
+      errEl.style.display = 'none';
+
+      if (!username || !password) {
+        errEl.textContent = 'กรุณากรอกชื่อผู้ใช้งานและรหัสผ่านให้ครบถ้วน';
+        errEl.style.display = 'block';
+        return;
+      }
+
+      const adminUser = (settings.adminUser || 'admin').trim();
+      const adminPass = settings.adminPass || 'nfp337';
+
+      // 1. Admin check
+      if (username.toLowerCase() === adminUser.toLowerCase()) {
+        if (password === adminPass) {
+          currentSession = { username: adminUser, role: 'admin' };
+          localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(currentSession));
+          document.getElementById('auth-form').reset();
+          updateAuthUI();
+          closeAuthModal();
+          showToast('เข้าสู่ระบบแอดมินเรียบร้อย');
+          return;
+        } else {
+          errEl.textContent = 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';
+          errEl.style.display = 'block';
+          return;
+        }
+      }
+
+      // 2. Customer check / Auto-Register
+      const existing = users.find(u => (u.username || '').toLowerCase() === username.toLowerCase());
+      if (existing) {
+        if (existing.password !== password) {
+          errEl.textContent = 'รหัสผ่านไม่ถูกต้องสำหรับผู้ใช้นี้';
+          errEl.style.display = 'block';
+          return;
+        }
+      } else {
+        const userId = 'u_' + username.toLowerCase().replace(/[^a-z0-9ก-๙_]/g, '_') + '_' + Date.now().toString().slice(-4);
+        const newUser = { id: userId, username, password, createdAt: Date.now() };
+        users.push(newUser);
+        await cloudSet('nfp_users', userId, newUser);
+      }
+
+      currentSession = { username, role: 'customer' };
+      localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(currentSession));
+      document.getElementById('auth-form').reset();
+      updateAuthUI();
+      closeAuthModal();
+      showToast(`ยินดีต้อนรับคุณ ${username}`);
+    }
+
+    function handleLogout() {
+      currentSession = null;
+      localStorage.removeItem(STORAGE_KEYS.SESSION);
+      closeModalEl('admin-modal');
+      closeModalEl('my-orders-modal');
+      closeModalEl('product-modal');
+      closeCartDrawer();
+      updateAuthUI();
+      openMandatoryLoginGate();
+      showToast('ออกจากระบบแล้ว');
+    }
+
+    function updateAuthUI() {
+      const topArea = document.getElementById('top-auth-area');
+      const btnOrders = document.getElementById('btn-my-orders');
+      const btnAdmin = document.getElementById('btn-admin-panel');
+
+      if (!currentSession) {
+        topArea.innerHTML = `<span class="text-neutral-300">กรุณาเข้าสู่ระบบ</span>`;
+        btnOrders.style.display = 'none';
+        btnAdmin.style.display = 'none';
+        return;
+      }
+
+      const isAdmin = currentSession.role === 'admin';
+      topArea.innerHTML = `
+        <span class="font-bold text-white flex items-center gap-1.5">
+          <span>👤 ${escapeHtml(currentSession.username)}</span>
+          ${isAdmin ? `<span class="bg-white text-[#111111] text-[10px] font-extrabold px-1.5 py-0.2 rounded">ADMIN</span>` : ''}
+        </span>
+        <button type="button" onclick="handleLogout()" class="text-neutral-300 hover:text-white underline font-semibold transition-colors">
+          ออกจากระบบ
+        </button>
+      `;
+
+      btnOrders.style.display = 'flex';
+      btnAdmin.style.display = isAdmin ? 'flex' : 'none';
+      updatePendingBadge();
+    }
+
+    function updatePendingBadge() {
+      const badge = document.getElementById('header-admin-pending');
+      if (!badge) return;
+      const count = orders.filter(o => o.status === 'รอดำเนินการ').length;
+      if (count > 0 && currentSession && currentSession.role === 'admin') {
+        badge.textContent = count;
+        badge.style.display = 'inline-block';
+      } else {
+        badge.style.display = 'none';
+      }
+    }
+
+    // ==================== EXPANDABLE SEARCH BAR ====================
+    function toggleSearchBox() {
+      const wrap = document.getElementById('search-box-wrap');
+      const input = document.getElementById('search-input');
+      const expanded = wrap.classList.toggle('is-expanded');
+      if (expanded) {
+        setTimeout(() => input.focus(), 180);
+      } else {
+        input.value = '';
+        searchQuery = '';
+        renderProducts();
+      }
+    }
+
+    function closeSearchBox() {
+      const wrap = document.getElementById('search-box-wrap');
+      const input = document.getElementById('search-input');
+      wrap.classList.remove('is-expanded');
+      input.value = '';
+      searchQuery = '';
+      renderProducts();
+    }
+
+    // ==================== FILTERS, SORT & PRODUCT GRID ====================
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      document.querySelectorAll('.cat-pill').forEach(btn => {
+        const active = btn.dataset.cat === cat;
+        if (active) {
+          btn.className = 'cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold border-2 border-[#111111] bg-[#111111] text-white active:scale-95 transition-all duration-200';
+        } else {
+          btn.className = 'cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold border border-neutral-300 bg-white text-neutral-700 hover:border-[#111111] hover:text-[#111111] active:scale-95 transition-all duration-200';
+        }
+      });
+      document.getElementById('catalog-heading').textContent = cat === 'ทั้งหมด' ? 'สินค้าทั้งหมด' : cat;
+      renderProducts();
+    }
+
+    function setSort(val) {
+      sortMode = val;
+      renderProducts();
+    }
+
+    function resetFilters() {
+      selectedCategory = 'ทั้งหมด';
+      sortMode = 'default';
+      document.getElementById('sort-select').value = 'default';
+      closeSearchBox();
+      selectCategory('ทั้งหมด');
+    }
+
+    function renderProducts() {
+      const grid = document.getElementById('product-grid');
+      const empty = document.getElementById('empty-state');
+      const countEl = document.getElementById('product-count');
+
+      let list = products.filter(p => {
+        const matchCat = selectedCategory === 'ทั้งหมด' || p.category === selectedCategory;
+        const q = searchQuery.toLowerCase();
+        const matchQ = !q ||
+          (p.name || '').toLowerCase().includes(q) ||
+          (p.category || '').toLowerCase().includes(q) ||
+          (p.description || '').toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      if (sortMode === 'price_asc') list = [...list].sort((a, b) => Number(a.price) - Number(b.price));
+      if (sortMode === 'price_desc') list = [...list].sort((a, b) => Number(b.price) - Number(a.price));
+
+      countEl.textContent = `${list.length} รายการ`;
+
+      if (list.length === 0) {
+        grid.innerHTML = '';
+        empty.style.display = 'block';
+        return;
+      }
+
+      empty.style.display = 'none';
+      grid.innerHTML = list.map((p, idx) => {
+        const totalStock = getTotalStock(p);
+        const soldOut = totalStock <= 0;
+        const cover = getProductImages(p)[0];
+        const st = normalizeStock(p.stock);
+        const availSizes = SIZES_LIST.filter(sz => st[sz] > 0);
+
+        return `
+          <div
+            onclick="openProductModal('${escapeHtml(p.id)}')"
+            style="animation-delay: ${Math.min(idx * 40, 320)}ms"
+            class="product-card-anim product-card-hover group cursor-pointer bg-white border-2 border-neutral-200 hover:border-[#111111] rounded-2xl overflow-hidden flex flex-col"
+          >
+            <div class="card-shine aspect-square bg-neutral-100 relative overflow-hidden">
+              <img
+                src="${escapeHtml(cover)}"
+                alt="${escapeHtml(p.name)}"
+                onerror="this.src='${FALLBACK_IMG}'"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ${soldOut ? 'grayscale opacity-60' : ''}"
+              />
+              ${soldOut ? `
+                <div class="absolute inset-0 bg-black/55 flex items-center justify-center">
+                  <span class="bg-[#111111] text-white border-2 border-white px-3 py-1 rounded-lg text-xs font-extrabold tracking-widest">SOLD OUT</span>
+                </div>
+              ` : `
+                <span class="absolute bottom-2 right-2 bg-[#111111]/85 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">
+                  เหลือ ${totalStock} ตัว
+                </span>
+              `}
+            </div>
+            <div class="p-3 flex-1 flex flex-col justify-between gap-2">
+              <div>
+                <div class="text-[10px] font-bold text-neutral-500 truncate">${escapeHtml(p.category)}</div>
+                <h4 class="text-xs sm:text-sm font-extrabold text-[#111111] line-clamp-2 leading-snug mt-0.5">${escapeHtml(p.name)}</h4>
+                <div class="flex flex-wrap gap-1 mt-1.5">
+                  ${availSizes.length > 0
+                    ? availSizes.map(sz => `<span class="text-[10px] font-bold bg-[#F7F7F7] border border-neutral-200 px-1.5 py-0.2 rounded">${sz}</span>`).join('')
+                    : `<span class="text-[10px] font-bold text-red-600">หมดทุกไซซ์</span>`
+                  }
+                </div>
+              </div>
+              <div class="pt-2 border-t border-neutral-100 flex items-center justify-between">
+                <span class="text-sm sm:text-base font-extrabold text-[#111111]">฿${Number(p.price).toLocaleString()}</span>
+                <span class="text-[11px] font-bold text-neutral-500 group-hover:text-[#111111] transition-colors">ดูเพิ่ม →</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== PRODUCT DETAIL MODAL ====================
+    function openProductModal(id) {
+      const prod = products.find(p => p.id === id);
+      if (!prod) return;
+
+      activeProduct = prod;
+      activeGallery = getProductImages(prod);
+      activeGalleryIndex = 0;
+      activeDetailQty = 1;
+
+      const st = normalizeStock(prod.stock);
+      activeSelectedSize = SIZES_LIST.find(sz => st[sz] > 0) || '';
+
+      document.getElementById('detail-category').textContent = prod.category;
+      document.getElementById('detail-name').textContent = prod.name;
+      document.getElementById('detail-price').textContent = `฿${Number(prod.price).toLocaleString()}`;
+      document.getElementById('detail-desc').textContent = prod.description || 'เสื้อผ้าสตรีทแวร์คัดเกรดพร้อมส่งในโรงเรียน';
+
+      renderDetailGallery();
+      renderDetailSizes();
+      openModalEl('product-modal', 'flex');
+    }
+
+    function closeProductModal() {
+      closeModalEl('product-modal');
+    }
+
+    function renderDetailGallery() {
+      const wrap = document.getElementById('detail-image-wrap');
+      const thumbs = document.getElementById('detail-gallery-thumbs');
+      const soldOut = getTotalStock(activeProduct) <= 0;
+      const src = activeGallery[activeGalleryIndex] || FALLBACK_IMG;
+      const hasMulti = activeGallery.length > 1;
+
+      wrap.innerHTML = `
+        <img src="${escapeHtml(src)}" alt="${escapeHtml(activeProduct.name)}" onerror="this.src='${FALLBACK_IMG}'" class="animate-gallery-swap w-full h-full object-cover ${soldOut ? 'grayscale opacity-65' : ''}" />
+        ${hasMulti ? `
+          <button type="button" onclick="stepDetailGallery(-1)" class="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 hover:bg-white border border-neutral-300 text-[#111111] font-bold flex items-center justify-center active:scale-90">‹</button>
+          <button type="button" onclick="stepDetailGallery(1)" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 hover:bg-white border border-neutral-300 text-[#111111] font-bold flex items-center justify-center active:scale-90">›</button>
+          <span class="absolute bottom-2 left-2 bg-[#111111]/80 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">${activeGalleryIndex + 1} / ${activeGallery.length}</span>
+        ` : ''}
+      `;
+
+      if (hasMulti) {
+        thumbs.style.display = 'flex';
+        thumbs.innerHTML = activeGallery.map((img, i) => `
+          <button type="button" onclick="selectDetailGallery(${i})" class="w-14 h-14 rounded-xl overflow-hidden shrink-0 border-2 transition-all active:scale-90 ${i === activeGalleryIndex ? 'border-[#111111]' : 'border-neutral-200 opacity-60 hover:opacity-100'}">
+            <img src="${escapeHtml(img)}" onerror="this.src='${FALLBACK_IMG}'" class="w-full h-full object-cover" />
+          </button>
+        `).join('');
+      } else {
+        thumbs.style.display = 'none';
+        thumbs.innerHTML = '';
+      }
+    }
+
+    function stepDetailGallery(delta) {
+      activeGalleryIndex = (activeGalleryIndex + delta + activeGallery.length) % activeGallery.length;
+      renderDetailGallery();
+    }
+
+    function selectDetailGallery(idx) {
+      activeGalleryIndex = idx;
+      renderDetailGallery();
+    }
+
+    function renderDetailSizes() {
+      const st = normalizeStock(activeProduct.stock);
+      const total = getTotalStock(activeProduct);
+      const opts = document.getElementById('detail-size-options');
+      const hint = document.getElementById('detail-size-stock-hint');
+      const totalEl = document.getElementById('detail-total-stock');
+      const soldoutBanner = document.getElementById('detail-soldout-banner');
+
+      totalEl.textContent = `${total} ตัว`;
+      hint.textContent = activeSelectedSize ? `ไซซ์ ${activeSelectedSize} เหลือ ${st[activeSelectedSize]} ตัว` : 'หมดทุกไซซ์';
+      soldoutBanner.style.display = total <= 0 ? 'block' : 'none';
+
+      opts.innerHTML = SIZES_LIST.map(sz => {
+        const qty = st[sz];
+        const disabled = qty <= 0;
+        const selected = sz === activeSelectedSize;
+        return `
+          <button
+            type="button"
+            ${disabled ? 'disabled' : `onclick="selectDetailSize('${sz}')"`}
+            class="px-3 py-1.5 rounded-xl border-2 text-xs font-bold transition-all ${
+              disabled
+                ? 'bg-neutral-100 border-neutral-200 text-neutral-400 line-through cursor-not-allowed'
+                : selected
+                  ? 'bg-[#111111] border-[#111111] text-white animate-size-select'
+                  : 'bg-white border-neutral-300 text-[#111111] hover:border-[#111111]'
+            }"
+          >
+            ${sz} (${qty})
+          </button>
+        `;
+      }).join('');
+
+      const maxQty = activeSelectedSize ? st[activeSelectedSize] : 0;
+      if (activeDetailQty > maxQty) activeDetailQty = Math.max(1, maxQty);
+      document.getElementById('detail-qty').textContent = activeDetailQty;
+
+      const noStock = total <= 0 || !activeSelectedSize;
+      document.getElementById('btn-detail-add-cart').disabled = noStock;
+      document.getElementById('btn-detail-buy-now').disabled = noStock;
+      document.getElementById('btn-detail-qty-minus').disabled = noStock;
+      document.getElementById('btn-detail-qty-plus').disabled = noStock;
+    }
+
+    function selectDetailSize(sz) {
+      activeSelectedSize = sz;
+      activeDetailQty = 1;
+      renderDetailSizes();
+    }
+
+    function adjustDetailQty(delta) {
+      if (!activeProduct || !activeSelectedSize) return;
+      const max = normalizeStock(activeProduct.stock)[activeSelectedSize];
+      activeDetailQty = Math.min(max, Math.max(1, activeDetailQty + delta));
+      document.getElementById('detail-qty').textContent = activeDetailQty;
+    }
+
+    // ==================== CART DRAWER & CHECKOUT ====================
+    function addCurrentProductToCart(buyNow) {
+      if (!activeProduct || !activeSelectedSize) return;
+      const maxStock = normalizeStock(activeProduct.stock)[activeSelectedSize];
+      const existing = cart.find(i => i.productId === activeProduct.id && i.size === activeSelectedSize);
+      const curQty = existing ? existing.qty : 0;
+
+      if (curQty + activeDetailQty > maxStock) {
+        showToast(`สต็อกไซซ์ ${activeSelectedSize} เหลือเพียง ${maxStock} ตัว`, 'error');
+        return;
+      }
+
+      if (existing) {
+        existing.qty += activeDetailQty;
+      } else {
+        cart.push({
+          productId: activeProduct.id,
+          name: activeProduct.name,
+          price: Number(activeProduct.price),
+          image: getProductImages(activeProduct)[0],
+          size: activeSelectedSize,
+          qty: activeDetailQty
+        });
+      }
+
+      saveLocal();
+      updateCartBadge(true);
+      closeProductModal();
+      showToast('เพิ่มสินค้าลงตะกร้าแล้ว');
+      if (buyNow) openCartDrawer();
+    }
+
+    function updateCartBadge(animate = false) {
+      const badge = document.getElementById('cart-badge');
+      const count = cart.reduce((s, i) => s + i.qty, 0);
+      badge.textContent = count;
+      if (animate) {
+        badge.classList.remove('animate-badge-pop');
+        void badge.offsetWidth;
+        badge.classList.add('animate-badge-pop');
+      }
+    }
+
+    function openCartDrawer() {
+      renderCartDrawer();
+      if (currentSession) {
+        const nameEl = document.getElementById('checkout-name');
+        if (!nameEl.value) nameEl.value = currentSession.username;
+      }
+      openModalEl('cart-drawer-overlay', 'block');
+    }
+
+    function closeCartDrawer() {
+      closeModalEl('cart-drawer-overlay');
+    }
+
+    function renderCartDrawer() {
+      const container = document.getElementById('cart-items-container');
+      const countEl = document.getElementById('drawer-cart-count');
+      const totalEl = document.getElementById('cart-total-display');
+      const submitBtn = document.getElementById('btn-checkout-submit');
+
+      const totalQty = cart.reduce((s, i) => s + i.qty, 0);
+      const totalPrice = cart.reduce((s, i) => s + i.price * i.qty, 0);
+
+      countEl.textContent = totalQty;
+      totalEl.textContent = `฿${totalPrice.toLocaleString()}`;
+      submitBtn.disabled = cart.length === 0;
+
+      if (cart.length === 0) {
+        container.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center text-neutral-400 py-12 space-y-2">
+            <div class="text-4xl">🛍️</div>
+            <p class="text-sm font-bold text-neutral-600">ตะกร้าสินค้ายังว่างอยู่</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = cart.map((item, idx) => `
+        <div class="bg-white border-2 border-neutral-200 rounded-xl p-3 flex items-center gap-3">
+          <img src="${escapeHtml(item.image)}" onerror="this.src='${FALLBACK_IMG}'" class="w-16 h-16 rounded-lg object-cover bg-neutral-100 shrink-0" />
+          <div class="flex-1 min-w-0">
+            <p class="text-xs font-extrabold text-[#111111] truncate">${escapeHtml(item.name)}</p>
+            <div class="flex items-center gap-1.5 mt-1">
+              <span class="bg-[#111111] text-white text-[10px] font-bold px-2 py-0.5 rounded">${escapeHtml(item.size)}</span>
+              <span class="text-xs font-bold text-neutral-600">฿${item.price.toLocaleString()}</span>
+            </div>
+            <div class="flex items-center justify-between mt-2">
+              <div class="inline-flex items-center border border-neutral-300 rounded-lg overflow-hidden">
+                <button type="button" onclick="changeCartQty(${idx}, -1)" class="w-7 h-6 text-xs font-bold hover:bg-neutral-100">-</button>
+                <span class="w-7 text-center text-xs font-extrabold">${item.qty}</span>
+                <button type="button" onclick="changeCartQty(${idx}, 1)" class="w-7 h-6 text-xs font-bold hover:bg-neutral-100">+</button>
+              </div>
+              <button type="button" onclick="removeCartItem(${idx})" class="text-xs font-bold text-red-600 hover:underline">ลบ</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function changeCartQty(idx, delta) {
+      const item = cart[idx];
+      if (!item) return;
+      const prod = products.find(p => p.id === item.productId);
+      const maxStock = prod ? normalizeStock(prod.stock)[item.size] : 0;
+
+      if (item.qty + delta <= 0) {
+        cart.splice(idx, 1);
+      } else if (item.qty + delta > maxStock) {
+        showToast(`สต็อกไซซ์ ${item.size} เหลือสูงสุด ${maxStock} ตัว`, 'error');
+        return;
+      } else {
+        item.qty += delta;
+      }
+      saveLocal();
+      updateCartBadge();
+      renderCartDrawer();
+    }
+
+    function removeCartItem(idx) {
+      cart.splice(idx, 1);
+      saveLocal();
+      updateCartBadge();
+      renderCartDrawer();
+    }
+
+    async function handleCheckoutSubmit(e) {
+      e.preventDefault();
+      if (cart.length === 0) return;
+
+      for (const item of cart) {
+        const prod = products.find(p => p.id === item.productId);
+        const avail = prod ? normalizeStock(prod.stock)[item.size] : 0;
+        if (item.qty > avail) {
+          showToast(`สินค้า "${item.name}" ไซซ์ ${item.size} สต็อกไม่พอ (เหลือ ${avail})`, 'error');
+          return;
+        }
+      }
+
+      const customerName = document.getElementById('checkout-name').value.trim();
+      const contact = document.getElementById('checkout-contact').value.trim();
+      const location = document.getElementById('checkout-location').value.trim();
+      const payment = document.getElementById('checkout-payment').value;
+      const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
+
+      const orderId = 'ORD-' + Date.now().toString().slice(-6);
+      const newOrder = {
+        id: orderId,
+        username: currentSession ? currentSession.username : customerName,
+        customerName,
+        contact,
+        location,
+        payment,
+        items: [...cart],
+        total,
+        status: 'รอดำเนินการ',
+        createdAt: Date.now()
+      };
+
+      // Deduct per-size stock
+      for (const item of cart) {
+        const prod = products.find(p => p.id === item.productId);
+        if (prod) {
+          const st = normalizeStock(prod.stock);
+          st[item.size] = Math.max(0, st[item.size] - item.qty);
+          prod.stock = st;
+          await cloudSet('nfp_products', prod.id, prod);
+        }
+      }
+
+      orders.unshift(newOrder);
+      await cloudSet('nfp_orders', orderId, newOrder);
+
+      cart = [];
+      saveLocal();
+      updateCartBadge();
+      renderProducts();
+      renderAdminStats();
+      updatePendingBadge();
+      document.getElementById('checkout-location').value = '';
+      document.getElementById('checkout-contact').value = '';
+      closeCartDrawer();
+      showToast(`สั่งซื้อสำเร็จ! รหัส ${orderId}`);
+      openMyOrdersModal();
+    }
+
+    // ==================== MY ORDERS MODAL ====================
+    function openMyOrdersModal() {
+      renderMyOrders();
+      openModalEl('my-orders-modal', 'flex');
+    }
+
+    function closeMyOrdersModal() {
+      closeModalEl('my-orders-modal');
+    }
+
+    function getStatusClass(st) {
+      if (st === 'เสร็จสิ้น') return 'bg-emerald-100 text-emerald-800';
+      if (st === 'กำลังจัดส่ง') return 'bg-blue-100 text-blue-800';
+      if (st === 'ยกเลิก') return 'bg-red-100 text-red-700';
+      return 'bg-amber-100 text-amber-800';
+    }
+
+    function renderMyOrders() {
+      const list = document.getElementById('my-orders-list');
+      const sub = document.getElementById('my-orders-subtitle');
+      if (!currentSession) return;
+      sub.textContent = `ผู้ใช้งาน: ${currentSession.username}`;
+
+      const mine = orders.filter(o => (o.username || '').toLowerCase() === currentSession.username.toLowerCase());
+      if (mine.length === 0) {
+        list.innerHTML = `<div class="text-center py-12 text-xs text-neutral-500">ยังไม่มีประวัติคำสั่งซื้อ</div>`;
+        return;
+      }
+
+      list.innerHTML = mine.map(o => `
+        <div class="bg-white border-2 border-neutral-200 rounded-xl p-4 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-[#111111]">${escapeHtml(o.id)}</span>
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${getStatusClass(o.status)}">${escapeHtml(o.status)}</span>
+          </div>
+          <div class="text-xs text-neutral-700 space-y-1">
+            ${(o.items || []).map(i => `<div class="flex justify-between"><span>${escapeHtml(i.name)} (${escapeHtml(i.size)}) × ${i.qty}</span><span class="font-bold">฿${(i.price * i.qty).toLocaleString()}</span></div>`).join('')}
+          </div>
+          <div class="pt-2 border-t border-neutral-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="text-neutral-500">จุดนัดรับ: ${escapeHtml(o.location)} (${escapeHtml(o.payment)})</span>
+            <span class="font-extrabold text-sm text-[#111111]">รวม ฿${Number(o.total).toLocaleString()}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ==================== ADMIN PANEL ====================
+    function openAdminModal() {
+      if (!currentSession || currentSession.role !== 'admin') return;
+      switchAdminTab('orders');
+      openModalEl('admin-modal', 'flex');
+    }
+
+    function closeAdminModal() {
+      closeModalEl('admin-modal');
+    }
+
+    function switchAdminTab(tab) {
+      document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('border-[#111111]', active);
+        btn.classList.toggle('text-[#111111]', active);
+        btn.classList.toggle('font-extrabold', active);
+        btn.classList.toggle('border-transparent', !active);
+        btn.classList.toggle('text-neutral-500', !active);
+      });
+
+      document.getElementById('admin-tab-orders').style.display = tab === 'orders' ? 'block' : 'none';
+      document.getElementById('admin-tab-products').style.display = tab === 'products' ? 'grid' : 'none';
+      document.getElementById('admin-tab-settings').style.display = tab === 'settings' ? 'grid' : 'none';
+
+      if (tab === 'orders') { renderAdminStats(); renderAdminOrders(); }
+      if (tab === 'products') { renderAdminDraftImages(); renderAdminProducts(); }
+      if (tab === 'settings') { applySettingsUI(); }
+    }
+
+    function renderAdminStats() {
+      const rev = orders.filter(o => o.status !== 'ยกเลิก').reduce((s, o) => s + Number(o.total || 0), 0);
+      const pending = orders.filter(o => o.status === 'รอดำเนินการ').length;
+      document.getElementById('stat-revenue').textContent = `฿${rev.toLocaleString()}`;
+      document.getElementById('stat-orders').textContent = orders.length;
+      document.getElementById('stat-pending').textContent = pending;
+      document.getElementById('stat-products').textContent = products.length;
+    }
+
+    function renderAdminOrders() {
+      const list = document.getElementById('admin-orders-list');
+      if (orders.length === 0) {
+        list.innerHTML = `<div class="text-center py-10 text-xs text-neutral-400">ยังไม่มีคำสั่งซื้อ</div>`;
+        return;
+      }
+
+      list.innerHTML = orders.map(o => `
+        <div class="bg-[#F7F7F7] border-2 border-neutral-200 rounded-xl p-4 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-extrabold text-[#111111]">${escapeHtml(o.id)}</span>
+              <span class="text-xs text-neutral-600 ml-2">โดย ${escapeHtml(o.customerName)} • ${escapeHtml(o.contact)}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <select onchange="updateOrderStatus('${escapeHtml(o.id)}', this.value)" class="bg-white border-2 border-neutral-300 rounded-lg px-2 py-1 text-xs font-bold focus:outline-none">
+                ${ORDER_STATUSES.map(st => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+              </select>
+              <button type="button" onclick="deleteOrder('${escapeHtml(o.id)}')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-600 hover:text-white text-red-600 text-xs font-bold transition-colors">ลบ</button>
+            </div>
+          </div>
+          <div class="text-xs text-neutral-700 space-y-0.5">
+            ${(o.items || []).map(i => `<div>• ${escapeHtml(i.name)} (${escapeHtml(i.size)}) × ${i.qty} = ฿${(i.price * i.qty).toLocaleString()}</div>`).join('')}
+          </div>
+          <div class="pt-2 border-t border-neutral-200 flex flex-wrap items-center justify-between text-xs">
+            <span class="text-neutral-500">จุดนัดรับ: ${escapeHtml(o.location)} | ${escapeHtml(o.payment)}</span>
+            <span class="font-extrabold text-sm text-[#111111]">฿${Number(o.total).toLocaleString()}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function updateOrderStatus(id, status) {
+      const order = orders.find(o => o.id === id);
+      if (!order) return;
+      order.status = status;
+      await cloudSet('nfp_orders', order.id, order);
+      renderAdminStats();
+      updatePendingBadge();
+      showToast(`อัปเดตสถานะเป็น "${status}"`);
+    }
+
+    async function deleteOrder(id) {
+      orders = orders.filter(o => o.id !== id);
+      await cloudDelete('nfp_orders', id);
+      renderAdminOrders();
+      renderAdminStats();
+      updatePendingBadge();
+      showToast('ลบออเดอร์แล้ว');
+    }
+
+    // ==================== MULTI-IMAGE MANAGER (MAX 900PX COMPRESSION) ====================
+    function compressImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = ev => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const maxDim = 900;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+              else { w = Math.round((w * maxDim) / h); h = maxDim; }
+            }
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', 0.75));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleAdminImageFiles(e) {
+      const files = Array.from(e.target.files || []);
+      let added = 0;
+      for (const file of files) {
+        if (!file.type.startsWith('image/')) continue;
+        try {
+          const dataUrl = await compressImageFile(file);
+          adminDraftImages.push(dataUrl);
+          added++;
+        } catch (err) {
+          console.error(err);
+        }
+      }
+      e.target.value = '';
+      renderAdminDraftImages();
+      if (added > 0) showToast(`เพิ่มรูปภาพแล้ว ${added} รูป`);
+    }
+
+    function addAdminImageUrl() {
+      const input = document.getElementById('admin-img-url');
+      const url = input.value.trim();
+      if (!url) return;
+      adminDraftImages.push(url);
+      input.value = '';
+      renderAdminDraftImages();
+      showToast('เพิ่มลิงก์รูปภาพแล้ว');
+    }
+
+    function renderAdminDraftImages() {
+      const grid = document.getElementById('admin-images-grid');
+      const countEl = document.getElementById('admin-img-count');
+      countEl.textContent = `${adminDraftImages.length} รูป`;
+
+      if (adminDraftImages.length === 0) {
+        grid.className = 'block';
+        grid.innerHTML = `<div class="border-2 border-dashed border-neutral-200 rounded-xl py-4 text-center text-[11px] text-neutral-400">ยังไม่มีรูปภาพ • เพิ่มได้หลายรูป</div>`;
+        return;
+      }
+
+      grid.className = 'grid grid-cols-2 sm:grid-cols-3 gap-2';
+      grid.innerHTML = adminDraftImages.map((src, i) => `
+        <div class="border-2 ${i === 0 ? 'border-[#111111]' : 'border-neutral-200'} rounded-xl overflow-hidden bg-white">
+          <div class="relative aspect-square bg-neutral-100">
+            <img src="${escapeHtml(src)}" onerror="this.src='${FALLBACK_IMG}'" class="w-full h-full object-cover" />
+            ${i === 0 ? `<span class="absolute top-1 left-1 bg-[#111111] text-white text-[9px] font-bold px-1.5 py-0.5 rounded">★ รูปปกหลัก</span>` : ''}
+            <button type="button" onclick="removeDraftImg(${i})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/75 hover:bg-red-600 text-white text-[10px] font-bold flex items-center justify-center">✕</button>
+          </div>
+          <div class="p-1 flex items-center justify-between gap-1">
+            <div class="flex gap-0.5">
+              <button type="button" onclick="moveDraftImg(${i}, -1)" ${i === 0 ? 'disabled' : ''} class="w-5 h-5 rounded border border-neutral-300 text-[9px] disabled:opacity-30">◀</button>
+              <button type="button" onclick="moveDraftImg(${i}, 1)" ${i === adminDraftImages.length - 1 ? 'disabled' : ''} class="w-5 h-5 rounded border border-neutral-300 text-[9px] disabled:opacity-30">▶</button>
+            </div>
+            ${i > 0 ? `<button type="button" onclick="setDraftCover(${i})" class="text-[9px] font-bold bg-neutral-100 hover:bg-[#111111] hover:text-white px-1.5 py-0.5 rounded">ตั้งเป็นปก</button>` : `<span class="text-[9px] font-bold text-neutral-500">รูปแรก</span>`}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function removeDraftImg(i) { adminDraftImages.splice(i, 1); renderAdminDraftImages(); }
+    function moveDraftImg(i, d) {
+      const t = i + d;
+      if (t < 0 || t >= adminDraftImages.length) return;
+      [adminDraftImages[i], adminDraftImages[t]] = [adminDraftImages[t], adminDraftImages[i]];
+      renderAdminDraftImages();
+    }
+    function setDraftCover(i) {
+      const [picked] = adminDraftImages.splice(i, 1);
+      adminDraftImages.unshift(picked);
+      renderAdminDraftImages();
+    }
+
+    async function handleAdminProductSubmit(e) {
+      e.preventDefault();
+      const id = document.getElementById('admin-prod-id').value.trim();
+      const name = document.getElementById('admin-prod-name').value.trim();
+      const price = Math.max(1, Number(document.getElementById('admin-prod-price').value));
+      const category = document.getElementById('admin-prod-category').value;
+      const description = document.getElementById('admin-prod-desc').value.trim();
+
+      const pendingUrl = document.getElementById('admin-img-url').value.trim();
+      if (pendingUrl) {
+        adminDraftImages.push(pendingUrl);
+        document.getElementById('admin-img-url').value = '';
+      }
+
+      const stock = {};
+      SIZES_LIST.forEach(sz => {
+        stock[sz] = Math.max(0, parseInt(document.getElementById(`stock-${sz}`).value, 10) || 0);
+      });
+
+      const images = adminDraftImages.length > 0 ? [...adminDraftImages] : [FALLBACK_IMG];
+
+      if (id) {
+        const prod = products.find(p => p.id === id);
+        if (prod) {
+          Object.assign(prod, { name, price, category, description, stock, images });
+          await cloudSet('nfp_products', prod.id, prod);
+          showToast('บันทึกการแก้ไขสินค้าแล้ว');
+        }
+      } else {
+        const newProd = {
+          id: 'p_' + Date.now(),
+          name, price, category, description, stock, images,
+          createdAt: Date.now()
+        };
+        products.unshift(newProd);
+        await cloudSet('nfp_products', newProd.id, newProd);
+        showToast('เพิ่มสินค้าใหม่แล้ว');
+      }
+
+      resetAdminProductForm();
+      renderProducts();
+      renderAdminProducts();
+      renderAdminStats();
+    }
+
+    function editAdminProduct(id) {
+      const prod = products.find(p => p.id === id);
+      if (!prod) return;
+      document.getElementById('admin-prod-form-title').textContent = 'แก้ไขสินค้า';
+      document.getElementById('btn-cancel-edit').style.display = 'inline';
+      document.getElementById('admin-prod-id').value = prod.id;
+      document.getElementById('admin-prod-name').value = prod.name;
+      document.getElementById('admin-prod-price').value = prod.price;
+      document.getElementById('admin-prod-category').value = prod.category;
+      document.getElementById('admin-prod-desc').value = prod.description || '';
+
+      const st = normalizeStock(prod.stock);
+      SIZES_LIST.forEach(sz => { document.getElementById(`stock-${sz}`).value = st[sz]; });
+
+      adminDraftImages = getProductImages(prod).filter(img => img !== FALLBACK_IMG);
+      renderAdminDraftImages();
+    }
+
+    function resetAdminProductForm() {
+      document.getElementById('admin-prod-form-title').textContent = '+ เพิ่มสินค้าใหม่';
+      document.getElementById('btn-cancel-edit').style.display = 'none';
+      document.getElementById('admin-product-form').reset();
+      document.getElementById('admin-prod-id').value = '';
+      adminDraftImages = [];
+      renderAdminDraftImages();
+    }
+
+    function renderAdminProducts() {
+      const list = document.getElementById('admin-products-list');
+      if (products.length === 0) {
+        list.innerHTML = `<div class="text-center py-10 text-xs text-neutral-400">ยังไม่มีสินค้าในร้าน</div>`;
+        return;
+      }
+
+      list.innerHTML = products.map(p => {
+        const total = getTotalStock(p);
+        const imgs = getProductImages(p);
+        return `
+          <div class="bg-[#F7F7F7] border-2 border-neutral-200 rounded-xl p-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <img src="${escapeHtml(imgs[0])}" onerror="this.src='${FALLBACK_IMG}'" class="w-12 h-12 rounded-lg object-cover bg-white shrink-0" />
+              <div class="min-w-0">
+                <p class="text-xs font-extrabold text-[#111111] truncate">${escapeHtml(p.name)}</p>
+                <p class="text-[11px] text-neutral-500">${escapeHtml(p.category)} • ฿${Number(p.price).toLocaleString()} • เหลือ ${total} ตัว (${imgs.length} รูป)</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="editAdminProduct('${escapeHtml(p.id)}')" class="px-2.5 py-1.5 rounded-lg bg-white border border-neutral-300 hover:bg-[#111111] hover:text-white text-xs font-bold transition-colors">แก้ไข</button>
+              <button type="button" onclick="deleteAdminProduct('${escapeHtml(p.id)}')" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-600 hover:text-white text-red-600 text-xs font-bold transition-colors">ลบ</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function deleteAdminProduct(id) {
+      products = products.filter(p => p.id !== id);
+      await cloudDelete('nfp_products', id);
+      renderProducts();
+      renderAdminProducts();
+      renderAdminStats();
+      showToast('ลบสินค้าแล้ว');
+    }
+
+    // ==================== SETTINGS & RESET ====================
+    function applySettingsUI() {
+      const bar = document.getElementById('announcement-bar');
+      const textEl = document.getElementById('announcement-text');
+      if (settings.announcementEnabled && settings.announcementText) {
+        textEl.textContent = settings.announcementText;
+        bar.style.display = 'block';
+      } else {
+        bar.style.display = 'none';
+      }
+
+      document.getElementById('set-announce-enabled').checked = !!settings.announcementEnabled;
+      document.getElementById('set-announce-text').value = settings.announcementText || '';
+      document.getElementById('set-admin-user').value = settings.adminUser || 'admin';
+      document.getElementById('set-admin-pass').value = settings.adminPass || 'nfp337';
+    }
+
+    async function handleSaveAnnouncement(e) {
+      e.preventDefault();
+      settings.announcementEnabled = document.getElementById('set-announce-enabled').checked;
+      settings.announcementText = document.getElementById('set-announce-text').value.trim();
+      await cloudSet('nfp_settings', 'store', settings);
+      applySettingsUI();
+      showToast('บันทึกแถบประกาศแล้ว');
+    }
+
+    async function handleSaveAdminCreds(e) {
+      e.preventDefault();
+      settings.adminUser = document.getElementById('set-admin-user').value.trim() || 'admin';
+      settings.adminPass = document.getElementById('set-admin-pass').value.trim() || 'nfp337';
+      await cloudSet('nfp_settings', 'store', settings);
+      showToast('อัปเดตบัญชีแอดมินแล้ว');
+    }
+
+    function openResetModal() {
+      document.getElementById('reset-admin-user').value = '';
+      document.getElementById('reset-admin-pass').value = '';
+      openModalEl('reset-modal', 'flex');
+    }
+
+    function closeResetModal() {
+      closeModalEl('reset-modal');
+    }
+
+    async function handleConfirmReset(e) {
+      e.preventDefault();
+      const u = document.getElementById('reset-admin-user').value.trim();
+      const p = document.getElementById('reset-admin-pass').value;
+      const realUser = (settings.adminUser || 'admin').trim();
+      const realPass = settings.adminPass || 'nfp337';
+
+      if (u.toLowerCase() !== realUser.toLowerCase() || p !== realPass) {
+        showToast('ชื่อผู้ใช้หรือรหัสผ่านแอดมินไม่ถูกต้อง', 'error');
+        return;
+      }
+
+      for (const o of orders) await cloudDelete('nfp_orders', o.id);
+      orders = [];
+      cart = [];
+      saveLocal();
+      updateCartBadge();
+      renderAdminOrders();
+      renderAdminStats();
+      renderMyOrders();
+      updatePendingBadge();
+      closeResetModal();
+      showToast('รีเซ็ตข้อมูลออเดอร์ทั้งหมดเรียบร้อยแล้ว');
+    }
+
+    // ==================== BOOTSTRAP ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadLocal();
+      applySettingsUI();
+      updateAuthUI();
+      updateCartBadge();
+      renderProducts();
+
+      document.getElementById('search-input').addEventListener('input', e => {
+        searchQuery = e.target.value.trim();
+        renderProducts();
+      });
+
+      // Mandatory Login Gate immediately on page load if no session
+      if (!currentSession) {
+        openMandatoryLoginGate();
+      }
+
+      initFirebase();
+    });
   </script>
 </body>
 </html>
