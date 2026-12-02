@@ -22,14 +22,21 @@
     }
   </script>
   <style>
+    :root {
+      --spring-ease: cubic-bezier(0.16, 1, 0.3, 1);
+      --bounce-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --exit-ease: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
     body {
       font-family: 'Prompt', sans-serif;
       background-color: #F7F7F7;
       color: #111111;
       -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
     }
 
-    /* Custom scrollbar */
+    /* Custom Scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #F7F7F7; }
     ::-webkit-scrollbar-thumb { background: #CCCCCC; border-radius: 9999px; }
@@ -45,24 +52,250 @@
     }
     input[type=number] { -moz-appearance: textfield; }
 
-    @keyframes slideUp {
-      from { opacity: 0; transform: translateY(12px) scale(0.98); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
+    /* ==================== MODAL OPEN / CLOSE TRANSITIONS ==================== */
+    .modal-backdrop {
+      display: none;
+      opacity: 0;
+      backdrop-filter: blur(0px);
+      -webkit-backdrop-filter: blur(0px);
+      transition: opacity 0.28s var(--spring-ease), backdrop-filter 0.28s var(--spring-ease);
     }
-    .animate-slide-up {
-      animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    .modal-backdrop.is-open {
+      opacity: 1;
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+    }
+    .modal-backdrop .modal-panel {
+      opacity: 0;
+      transform: scale(0.93) translateY(18px);
+      transition: transform 0.34s var(--spring-ease), opacity 0.26s var(--spring-ease);
+      will-change: transform, opacity;
+    }
+    .modal-backdrop.is-open .modal-panel {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+    .modal-backdrop.is-closing {
+      opacity: 0;
+      backdrop-filter: blur(0px);
+      -webkit-backdrop-filter: blur(0px);
+      transition: opacity 0.22s var(--exit-ease), backdrop-filter 0.22s var(--exit-ease);
+    }
+    .modal-backdrop.is-closing .modal-panel {
+      opacity: 0;
+      transform: scale(0.94) translateY(14px);
+      transition: transform 0.22s var(--exit-ease), opacity 0.2s var(--exit-ease);
+    }
+
+    /* ==================== CART DRAWER SLIDE-OVER ==================== */
+    .drawer-backdrop {
+      display: none;
+      opacity: 0;
+      backdrop-filter: blur(0px);
+      -webkit-backdrop-filter: blur(0px);
+      transition: opacity 0.3s var(--spring-ease), backdrop-filter 0.3s var(--spring-ease);
+    }
+    .drawer-backdrop.is-open {
+      opacity: 1;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+    .drawer-backdrop .drawer-panel {
+      transform: translateX(100%);
+      transition: transform 0.38s var(--spring-ease);
+      will-change: transform;
+    }
+    .drawer-backdrop.is-open .drawer-panel {
+      transform: translateX(0);
+    }
+    .drawer-backdrop.is-closing {
+      opacity: 0;
+      backdrop-filter: blur(0px);
+      -webkit-backdrop-filter: blur(0px);
+      transition: opacity 0.24s var(--exit-ease), backdrop-filter 0.24s var(--exit-ease);
+    }
+    .drawer-backdrop.is-closing .drawer-panel {
+      transform: translateX(100%);
+      transition: transform 0.25s var(--exit-ease);
+    }
+
+    /* ==================== EXPANDABLE SEARCH BAR ==================== */
+    .search-expand-wrap {
+      max-width: 0;
+      opacity: 0;
+      transform: scale(0.94) translateX(8px);
+      overflow: hidden;
+      pointer-events: none;
+      transition:
+        max-width 0.36s var(--spring-ease),
+        opacity 0.24s var(--spring-ease),
+        transform 0.34s var(--spring-ease),
+        margin-right 0.34s var(--spring-ease);
+      margin-right: 0;
+    }
+    .search-expand-wrap.is-expanded {
+      max-width: 260px;
+      opacity: 1;
+      transform: scale(1) translateX(0);
+      pointer-events: auto;
+      margin-right: 0.45rem;
+    }
+
+    /* ==================== STAGGERED PRODUCT CARD & SHINE ==================== */
+    @keyframes cardEntrance {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .product-card-anim {
+      opacity: 0;
+      animation: cardEntrance 0.44s var(--spring-ease) forwards;
+    }
+    .product-card-hover {
+      transition: transform 0.32s var(--spring-ease), box-shadow 0.32s var(--spring-ease), border-color 0.24s ease;
+    }
+    .product-card-hover:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 14px 28px -10px rgba(17, 17, 17, 0.16);
+    }
+
+    /* Light Sweep Effect on Card Image */
+    .card-shine {
+      position: relative;
+      overflow: hidden;
+    }
+    .card-shine::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(
+        105deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.35) 50%,
+        rgba(255, 255, 255, 0) 100%
+      );
+      transform: skewX(-20deg);
+      pointer-events: none;
+      transition: left 0.65s var(--spring-ease);
+    }
+    .group:hover .card-shine::after {
+      left: 150%;
+    }
+
+    /* ==================== GALLERY IMAGE FADE-SCALE ==================== */
+    @keyframes gallerySwap {
+      from {
+        opacity: 0.35;
+        transform: scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+    .animate-gallery-swap {
+      animation: gallerySwap 0.32s var(--spring-ease) forwards;
+    }
+
+    /* ==================== TAB & CONTENT FADE-SLIDE ==================== */
+    @keyframes contentFadeSlide {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-tab-content {
+      animation: contentFadeSlide 0.28s var(--spring-ease) forwards;
+    }
+
+    /* ==================== BADGE POP & SIZE BOUNCE ==================== */
+    @keyframes badgePop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.38); }
+      75% { transform: scale(0.92); }
+      100% { transform: scale(1); }
+    }
+    .animate-badge-pop {
+      animation: badgePop 0.42s var(--bounce-ease);
+    }
+
+    @keyframes sizeBounce {
+      0% { transform: scale(0.92); }
+      60% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+    .animate-size-select {
+      animation: sizeBounce 0.28s var(--bounce-ease);
+    }
+
+    /* ==================== TOAST NOTIFICATIONS ==================== */
+    @keyframes toastIn {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.92);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    @keyframes toastOut {
+      from {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+      to {
+        opacity: 0;
+        transform: translateY(12px) scale(0.94);
+      }
+    }
+    .toast-enter {
+      animation: toastIn 0.34s var(--bounce-ease) forwards;
+    }
+    .toast-exit {
+      animation: toastOut 0.26s var(--exit-ease) forwards;
+    }
+
+    /* ==================== HERO BANNER ENTRANCE ==================== */
+    @keyframes heroReveal {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-hero {
+      animation: heroReveal 0.5s var(--spring-ease) forwards;
     }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-[#F7F7F7] text-[#111111]">
 
   <!-- ==================== STICKY HEADER & ANNOUNCEMENT BAR ==================== -->
-  <header class="sticky top-0 z-30 bg-white border-b-2 border-[#111111]">
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b-2 border-[#111111] transition-shadow">
     <!-- Top Utility Bar -->
     <div class="bg-[#111111] text-white text-xs py-1.5 px-3 sm:px-6">
       <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2 font-medium tracking-wide">
-          <span class="inline-block w-2 h-2 rounded-full bg-white"></span>
+          <span class="relative flex h-2 w-2">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
+          </span>
           <span>NFP RESELL • เสื้อผ้าสตรีทแวร์ &amp; รีเซล ส่งฟรีในโรงเรียน</span>
         </div>
         <div id="top-auth-area" class="flex items-center gap-2.5">
@@ -72,19 +305,22 @@
     </div>
 
     <!-- Editable Storefront Announcement Bar -->
-    <div id="announcement-bar" style="display: none;" class="bg-neutral-900 text-white border-t border-neutral-800 px-3 sm:px-6 py-2">
+    <div id="announcement-bar" style="display: none;" class="bg-neutral-900 text-white border-t border-neutral-800 px-3 sm:px-6 py-2 transition-all duration-300">
       <div class="max-w-7xl mx-auto flex items-center justify-center gap-2 text-center text-xs sm:text-sm font-bold">
-        <span class="bg-white text-[#111111] text-[10px] font-extrabold px-2 py-0.5 rounded uppercase shrink-0">ประกาศ</span>
+        <span class="inline-flex items-center gap-1.5 bg-white text-[#111111] text-[10px] font-extrabold px-2 py-0.5 rounded uppercase shrink-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#111111] animate-pulse"></span>
+          ประกาศ
+        </span>
         <span id="announcement-text" class="tracking-wide"></span>
       </div>
     </div>
 
-    <!-- Main Navigation & Search -->
+    <!-- Main Navigation & Icon-Only Expandable Search -->
     <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3">
       <div class="flex flex-wrap md:flex-nowrap items-center justify-between gap-3">
         <!-- Brand Logo -->
-        <a href="#" onclick="resetFilters(); return false;" class="flex items-center gap-2.5 shrink-0 group">
-          <div class="w-10 h-10 bg-[#111111] text-white rounded-xl flex items-center justify-center font-extrabold text-base tracking-tighter group-hover:scale-105 transition-transform">
+        <a href="#" onclick="resetFilters(); return false;" class="flex items-center gap-2.5 shrink-0 group active:scale-95 transition-transform">
+          <div class="w-10 h-10 bg-[#111111] text-white rounded-xl flex items-center justify-center font-extrabold text-base tracking-tighter group-hover:scale-105 group-hover:-rotate-3 transition-transform duration-300">
             NFP
           </div>
           <div class="leading-tight">
@@ -95,37 +331,51 @@
           </div>
         </a>
 
-        <!-- Live Search Bar -->
-        <div class="order-3 md:order-2 w-full md:flex-1 md:max-w-2xl">
-          <div class="relative flex items-center">
-            <input
-              type="text"
-              id="search-input"
-              placeholder="ค้นหาเสื้อผ้า เช่น เสื้อยืด, ฮู้ด, คาร์โก้, แจ็คเก็ต..."
-              class="w-full bg-[#F7F7F7] border-2 border-[#111111] rounded-xl pl-4 pr-12 py-2.5 text-sm font-medium text-[#111111] placeholder-neutral-500 focus:outline-none focus:bg-white transition-colors"
-            />
+        <!-- Action Buttons + Icon-Only Expandable Search -->
+        <div class="flex items-center gap-2 shrink-0 ml-auto">
+          <!-- Icon-Only Search Wrapper -->
+          <div class="flex items-center">
+            <!-- Smooth Collapsible Search Input -->
+            <div id="search-box-wrap" class="search-expand-wrap relative flex items-center">
+              <input
+                type="text"
+                id="search-input"
+                placeholder="ค้นหาชื่อเสื้อผ้า..."
+                class="w-40 sm:w-60 bg-[#F7F7F7] border-2 border-[#111111] rounded-xl pl-3.5 pr-8 py-2 text-xs sm:text-sm font-medium text-[#111111] placeholder-neutral-500 focus:outline-none focus:bg-white transition-colors"
+              />
+              <button
+                type="button"
+                onclick="closeSearchBox()"
+                aria-label="ปิดช่องค้นหา"
+                title="ปิดช่องค้นหา"
+                class="absolute right-2 text-neutral-500 hover:text-[#111111] active:scale-90 font-extrabold text-sm p-1 leading-none transition-transform"
+              >
+                ✕
+              </button>
+            </div>
+
+            <!-- Magnifying Glass Icon Button -->
             <button
               type="button"
-              onclick="applySearch()"
-              aria-label="ค้นหา"
-              class="absolute right-1.5 bg-[#111111] text-white p-2 rounded-lg hover:bg-neutral-800 transition-colors"
+              id="btn-toggle-search"
+              onclick="toggleSearchBox()"
+              aria-label="ค้นหาสินค้า"
+              title="ค้นหาสินค้า"
+              class="bg-[#111111] text-white border-2 border-[#111111] p-2.5 rounded-xl hover:bg-neutral-800 active:scale-95 transition-all duration-200 flex items-center justify-center group"
             >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg class="w-4 h-4 sm:w-5 sm:h-5 group-hover:scale-110 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
               </svg>
             </button>
           </div>
-        </div>
 
-        <!-- Action Buttons -->
-        <div class="order-2 md:order-3 flex items-center gap-2 shrink-0">
           <!-- Customer "My Orders" Button -->
           <button
             type="button"
             id="btn-my-orders"
             onclick="openMyOrdersModal()"
             style="display: none;"
-            class="items-center gap-1.5 bg-white text-[#111111] border-2 border-[#111111] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold hover:bg-neutral-100 transition-colors"
+            class="items-center gap-1.5 bg-white text-[#111111] border-2 border-[#111111] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold hover:bg-neutral-100 active:scale-95 transition-all"
           >
             <span>ออเดอร์ของฉัน</span>
           </button>
@@ -136,9 +386,9 @@
             id="btn-admin-panel"
             onclick="openAdminModal()"
             style="display: none;"
-            class="relative items-center gap-1.5 bg-[#111111] text-white border-2 border-[#111111] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold hover:bg-neutral-800 transition-colors"
+            class="relative items-center gap-1.5 bg-[#111111] text-white border-2 border-[#111111] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold hover:bg-neutral-800 active:scale-95 transition-all group"
           >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg class="w-4 h-4 group-hover:rotate-45 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
             </svg>
@@ -150,10 +400,10 @@
           <button
             type="button"
             onclick="openCartDrawer()"
-            class="relative flex items-center gap-1.5 bg-white text-[#111111] border-2 border-[#111111] px-3.5 py-2 rounded-xl text-sm font-bold hover:bg-[#111111] hover:text-white transition-colors group"
+            class="relative flex items-center gap-1.5 bg-white text-[#111111] border-2 border-[#111111] px-3.5 py-2 rounded-xl text-sm font-bold hover:bg-[#111111] hover:text-white active:scale-95 transition-all duration-200 group"
             aria-label="ตะกร้าสินค้า"
           >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg class="w-5 h-5 group-hover:-translate-y-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
             </svg>
             <span class="hidden sm:inline">ตะกร้า</span>
@@ -167,22 +417,22 @@
 
       <!-- Category Filter Pills -->
       <div class="mt-3 pt-2.5 border-t border-neutral-100 flex items-center gap-2 overflow-x-auto no-scrollbar">
-        <button type="button" onclick="selectCategory('ทั้งหมด')" data-cat="ทั้งหมด" class="cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold border-2 border-[#111111] bg-[#111111] text-white transition-colors">
+        <button type="button" onclick="selectCategory('ทั้งหมด')" data-cat="ทั้งหมด" class="cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold border-2 border-[#111111] bg-[#111111] text-white active:scale-95 transition-all duration-200">
           ทั้งหมด
         </button>
-        <button type="button" onclick="selectCategory('เสื้อยืด (T-Shirt)')" data-cat="เสื้อยืด (T-Shirt)" class="cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold border border-neutral-300 bg-white text-neutral-700 hover:border-[#111111] hover:text-[#111111] transition-colors">
+        <button type="button" onclick="selectCategory('เสื้อยืด (T-Shirt)')" data-cat="เสื้อยืด (T-Shirt)" class="cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold border border-neutral-300 bg-white text-neutral-700 hover:border-[#111111] hover:text-[#111111] active:scale-95 transition-all duration-200">
           เสื้อยืด (T-Shirt)
         </button>
-        <button type="button" onclick="selectCategory('เสื้อฮู้ด/สเวตเตอร์ (Hoodie)')" data-cat="เสื้อฮู้ด/สเวตเตอร์ (Hoodie)" class="cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold border border-neutral-300 bg-white text-neutral-700 hover:border-[#111111] hover:text-[#111111] transition-colors">
+        <button type="button" onclick="selectCategory('เสื้อฮู้ด/สเวตเตอร์ (Hoodie)')" data-cat="เสื้อฮู้ด/สเวตเตอร์ (Hoodie)" class="cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold border border-neutral-300 bg-white text-neutral-700 hover:border-[#111111] hover:text-[#111111] active:scale-95 transition-all duration-200">
           เสื้อฮู้ด/สเวตเตอร์ (Hoodie)
         </button>
-        <button type="button" onclick="selectCategory('กางเกง (Pants)')" data-cat="กางเกง (Pants)" class="cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold border border-neutral-300 bg-white text-neutral-700 hover:border-[#111111] hover:text-[#111111] transition-colors">
+        <button type="button" onclick="selectCategory('กางเกง (Pants)')" data-cat="กางเกง (Pants)" class="cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold border border-neutral-300 bg-white text-neutral-700 hover:border-[#111111] hover:text-[#111111] active:scale-95 transition-all duration-200">
           กางเกง (Pants)
         </button>
-        <button type="button" onclick="selectCategory('เสื้อเชิ้ต/แจ็คเก็ต (Jacket/Shirt)')" data-cat="เสื้อเชิ้ต/แจ็คเก็ต (Jacket/Shirt)" class="cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold border border-neutral-300 bg-white text-neutral-700 hover:border-[#111111] hover:text-[#111111] transition-colors">
+        <button type="button" onclick="selectCategory('เสื้อเชิ้ต/แจ็คเก็ต (Jacket/Shirt)')" data-cat="เสื้อเชิ้ต/แจ็คเก็ต (Jacket/Shirt)" class="cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold border border-neutral-300 bg-white text-neutral-700 hover:border-[#111111] hover:text-[#111111] active:scale-95 transition-all duration-200">
           เสื้อเชิ้ต/แจ็คเก็ต (Jacket/Shirt)
         </button>
-        <button type="button" onclick="selectCategory('แอคเซสซอรี่ (Accessories)')" data-cat="แอคเซสซอรี่ (Accessories)" class="cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold border border-neutral-300 bg-white text-neutral-700 hover:border-[#111111] hover:text-[#111111] transition-colors">
+        <button type="button" onclick="selectCategory('แอคเซสซอรี่ (Accessories)')" data-cat="แอคเซสซอรี่ (Accessories)" class="cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold border border-neutral-300 bg-white text-neutral-700 hover:border-[#111111] hover:text-[#111111] active:scale-95 transition-all duration-200">
           แอคเซสซอรี่ (Accessories)
         </button>
       </div>
@@ -190,8 +440,8 @@
   </header>
 
   <!-- ==================== MONOCHROME HERO BANNER ==================== -->
-  <section class="max-w-7xl w-full mx-auto px-3 sm:px-6 mt-4">
-    <div class="bg-[#111111] text-white rounded-2xl p-5 sm:p-7 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 border-2 border-[#111111]">
+  <section class="max-w-7xl w-full mx-auto px-3 sm:px-6 mt-4 animate-hero">
+    <div class="bg-[#111111] text-white rounded-2xl p-5 sm:p-7 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 border-2 border-[#111111] shadow-sm">
       <div>
         <div class="flex flex-wrap items-center gap-2 mb-2">
           <span class="bg-white text-[#111111] px-2.5 py-0.5 rounded-md text-[11px] font-extrabold tracking-wider uppercase">
@@ -206,7 +456,7 @@
           เลือกไซซ์ที่ใช่ ระบุตึกและห้องเรียน นัดรับของได้ทันทีในโรงเรียน ไม่ต้องรอขนส่ง
         </p>
       </div>
-      <div class="w-full lg:w-auto bg-white text-[#111111] rounded-xl px-4 py-3 text-xs sm:text-sm font-extrabold border-2 border-white shrink-0">
+      <div class="w-full lg:w-auto bg-white text-[#111111] rounded-xl px-4 py-3 text-xs sm:text-sm font-extrabold border-2 border-white shrink-0 hover:scale-[1.02] transition-transform duration-300">
         ⚠️ หมายเหตุการจัดส่ง:<br class="hidden sm:inline" /> ไม่รับส่งคาบเรียน <span class="underline">ยกเว้นมารับหน้าห้อง 337</span>
       </div>
     </div>
@@ -219,7 +469,7 @@
       <div class="flex items-center gap-2.5">
         <div class="w-1.5 h-6 bg-[#111111] rounded-full"></div>
         <h3 id="catalog-heading" class="text-lg sm:text-xl font-extrabold text-[#111111]">สินค้าทั้งหมด</h3>
-        <span id="product-count" class="text-xs font-bold text-neutral-600 bg-white border border-neutral-300 px-2.5 py-0.5 rounded-full">
+        <span id="product-count" class="text-xs font-bold text-neutral-600 bg-white border border-neutral-300 px-2.5 py-0.5 rounded-full transition-all">
           0 รายการ
         </span>
       </div>
@@ -230,7 +480,7 @@
         <select
           id="sort-select"
           onchange="setSort(this.value)"
-          class="bg-white border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-3 py-1.5 text-xs font-bold text-[#111111] focus:outline-none cursor-pointer"
+          class="bg-white border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-3 py-1.5 text-xs font-bold text-[#111111] focus:outline-none cursor-pointer transition-colors"
         >
           <option value="default">แนะนำ</option>
           <option value="price_asc">ราคา: ต่ำ -&gt; สูง</option>
@@ -245,11 +495,11 @@
     </div>
 
     <!-- Empty State -->
-    <div id="empty-state" style="display: none;" class="bg-white border-2 border-dashed border-neutral-300 rounded-2xl p-10 text-center">
+    <div id="empty-state" style="display: none;" class="bg-white border-2 border-dashed border-neutral-300 rounded-2xl p-10 text-center animate-tab-content">
       <div class="text-3xl mb-2">👕</div>
       <h4 class="text-base font-extrabold text-[#111111]">ไม่พบสินค้าที่ค้นหา</h4>
       <p class="text-sm text-neutral-500 mt-1">ลองเปลี่ยนคำค้นหาหรือเลือกหมวดหมู่อื่นดูนะครับ</p>
-      <button type="button" onclick="resetFilters()" class="mt-4 bg-[#111111] text-white px-5 py-2 rounded-xl text-sm font-bold hover:bg-neutral-800 transition-colors">
+      <button type="button" onclick="resetFilters()" class="mt-4 bg-[#111111] text-white px-5 py-2 rounded-xl text-sm font-bold hover:bg-neutral-800 active:scale-95 transition-all">
         ดูสินค้าทั้งหมด
       </button>
     </div>
@@ -264,14 +514,14 @@
   </footer>
 
   <!-- ==================== MODAL 1: LOGIN (SECRET ADMIN) ==================== -->
-  <div id="auth-modal" style="display: none;" class="fixed inset-0 z-50 items-center justify-center bg-black/60 p-4" onclick="closeAuthModal()">
-    <div class="bg-white w-full max-w-md rounded-2xl border-2 border-[#111111] shadow-2xl overflow-hidden animate-slide-up" onclick="event.stopPropagation()">
+  <div id="auth-modal" class="modal-backdrop fixed inset-0 z-50 items-center justify-center bg-black/60 p-4" onclick="closeAuthModal()">
+    <div class="modal-panel bg-white w-full max-w-md rounded-2xl border-2 border-[#111111] shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
       <div class="bg-[#111111] text-white px-6 py-4 flex items-center justify-between">
         <div>
           <h3 class="text-lg font-bold">เข้าสู่ระบบ NFP RESELL</h3>
           <p class="text-xs text-neutral-300 mt-0.5">กรอก Username และ Password เพื่อใช้งาน</p>
         </div>
-        <button type="button" onclick="closeAuthModal()" class="text-neutral-300 hover:text-white p-1">
+        <button type="button" onclick="closeAuthModal()" class="text-neutral-300 hover:text-white active:scale-90 transition-transform p-1">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
           </svg>
@@ -279,7 +529,7 @@
       </div>
 
       <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="p-6 space-y-4">
-        <div id="auth-error" style="display: none;" class="bg-neutral-100 border-l-4 border-[#111111] text-[#111111] text-xs font-bold p-3 rounded-r-lg"></div>
+        <div id="auth-error" style="display: none;" class="bg-neutral-100 border-l-4 border-[#111111] text-[#111111] text-xs font-bold p-3 rounded-r-lg animate-tab-content"></div>
 
         <div>
           <label class="block text-xs font-bold text-[#111111] mb-1.5">Username</label>
@@ -289,7 +539,7 @@
             required
             autocomplete="username"
             placeholder="กรอก Username ของคุณ"
-            class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none"
+            class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none transition-colors"
           />
         </div>
 
@@ -301,13 +551,13 @@
             required
             autocomplete="current-password"
             placeholder="กรอก Password ของคุณ"
-            class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none"
+            class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none transition-colors"
           />
         </div>
 
         <button
           type="submit"
-          class="w-full bg-[#111111] text-white font-bold py-3 rounded-xl hover:bg-neutral-800 transition-colors text-sm"
+          class="w-full bg-[#111111] text-white font-bold py-3 rounded-xl hover:bg-neutral-800 active:scale-95 transition-all text-sm"
         >
           เข้าสู่ระบบ
         </button>
@@ -315,12 +565,12 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL 2: PRODUCT DETAIL & SIZE STOCK SELECTOR ==================== -->
-  <div id="product-modal" style="display: none;" class="fixed inset-0 z-50 items-center justify-center bg-black/60 p-3 sm:p-4" onclick="closeProductModal()">
-    <div class="bg-white w-full max-w-2xl rounded-2xl border-2 border-[#111111] shadow-2xl overflow-hidden max-h-[92vh] flex flex-col animate-slide-up" onclick="event.stopPropagation()">
+  <!-- ==================== MODAL 2: PRODUCT DETAIL & MULTI-ANGLE GALLERY ==================== -->
+  <div id="product-modal" class="modal-backdrop fixed inset-0 z-50 items-center justify-center bg-black/60 p-3 sm:p-4" onclick="closeProductModal()">
+    <div class="modal-panel bg-white w-full max-w-2xl rounded-2xl border-2 border-[#111111] shadow-2xl overflow-hidden max-h-[92vh] flex flex-col" onclick="event.stopPropagation()">
       <div class="flex items-center justify-between px-5 py-3.5 border-b border-neutral-200">
         <span id="detail-category" class="text-xs font-bold bg-neutral-100 text-[#111111] px-3 py-1 rounded-full border border-neutral-300">หมวดหมู่</span>
-        <button type="button" onclick="closeProductModal()" class="p-1.5 rounded-lg hover:bg-neutral-100 text-[#111111]">
+        <button type="button" onclick="closeProductModal()" class="p-1.5 rounded-lg hover:bg-neutral-100 active:scale-90 text-[#111111] transition-transform">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
           </svg>
@@ -328,10 +578,18 @@
       </div>
 
       <div class="overflow-y-auto p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-6">
-        <div id="detail-image-wrap" class="aspect-square bg-neutral-100 rounded-2xl overflow-hidden border border-neutral-200 flex items-center justify-center relative">
-          <!-- Populated by JS -->
+        <!-- Left: Multi-Angle Gallery (Only visible inside Detail Modal) -->
+        <div class="space-y-2.5">
+          <div id="detail-image-wrap" class="aspect-square bg-neutral-100 rounded-2xl overflow-hidden border border-neutral-200 flex items-center justify-center relative">
+            <!-- Populated by JS -->
+          </div>
+          <!-- Thumbnails for multiple angles -->
+          <div id="detail-gallery-thumbs" style="display: none;" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            <!-- Populated by JS -->
+          </div>
         </div>
 
+        <!-- Right: Product Info & Size Selector -->
         <div class="flex flex-col justify-between">
           <div>
             <h2 id="detail-name" class="text-xl sm:text-2xl font-extrabold text-[#111111] leading-snug"></h2>
@@ -365,9 +623,9 @@
             <div class="flex items-center justify-between">
               <span class="text-sm font-bold text-[#111111]">จำนวน</span>
               <div class="flex items-center border-2 border-[#111111] rounded-xl overflow-hidden">
-                <button type="button" id="btn-detail-qty-minus" onclick="adjustDetailQty(-1)" class="w-10 h-9 flex items-center justify-center font-bold text-lg hover:bg-neutral-100 disabled:opacity-40">-</button>
+                <button type="button" id="btn-detail-qty-minus" onclick="adjustDetailQty(-1)" class="w-10 h-9 flex items-center justify-center font-bold text-lg hover:bg-neutral-100 active:scale-90 transition-transform disabled:opacity-40">-</button>
                 <span id="detail-qty" class="w-12 text-center font-bold text-sm">1</span>
-                <button type="button" id="btn-detail-qty-plus" onclick="adjustDetailQty(1)" class="w-10 h-9 flex items-center justify-center font-bold text-lg hover:bg-neutral-100 disabled:opacity-40">+</button>
+                <button type="button" id="btn-detail-qty-plus" onclick="adjustDetailQty(1)" class="w-10 h-9 flex items-center justify-center font-bold text-lg hover:bg-neutral-100 active:scale-90 transition-transform disabled:opacity-40">+</button>
               </div>
             </div>
 
@@ -376,7 +634,7 @@
                 type="button"
                 id="btn-detail-add-cart"
                 onclick="addCurrentProductToCart(false)"
-                class="w-full bg-white text-[#111111] border-2 border-[#111111] font-bold py-3 rounded-xl text-sm hover:bg-neutral-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                class="w-full bg-white text-[#111111] border-2 border-[#111111] font-bold py-3 rounded-xl text-sm hover:bg-neutral-100 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 เพิ่มลงตะกร้า
               </button>
@@ -384,7 +642,7 @@
                 type="button"
                 id="btn-detail-buy-now"
                 onclick="addCurrentProductToCart(true)"
-                class="w-full bg-[#111111] text-white border-2 border-[#111111] font-bold py-3 rounded-xl text-sm hover:bg-neutral-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                class="w-full bg-[#111111] text-white border-2 border-[#111111] font-bold py-3 rounded-xl text-sm hover:bg-neutral-800 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 ซื้อทันที
               </button>
@@ -395,10 +653,10 @@
     </div>
   </div>
 
-  <!-- ==================== DRAWER: SHOPPING CART ==================== -->
-  <div id="cart-drawer-overlay" style="display: none;" class="fixed inset-0 z-50 bg-black/60" onclick="closeCartDrawer()">
+  <!-- ==================== DRAWER: SHOPPING CART (SLIDE-OVER) ==================== -->
+  <div id="cart-drawer-overlay" class="drawer-backdrop fixed inset-0 z-50 bg-black/60" onclick="closeCartDrawer()">
     <div
-      class="absolute right-0 top-0 h-full w-full max-w-md bg-white border-l-2 border-[#111111] shadow-2xl flex flex-col"
+      class="drawer-panel absolute right-0 top-0 h-full w-full max-w-md bg-white border-l-2 border-[#111111] shadow-2xl flex flex-col"
       onclick="event.stopPropagation()"
     >
       <div class="px-5 py-4 border-b-2 border-[#111111] flex items-center justify-between bg-white">
@@ -406,7 +664,7 @@
           <h3 class="text-lg font-extrabold text-[#111111]">ตะกร้าสินค้า</h3>
           <span id="drawer-cart-count" class="bg-[#111111] text-white text-xs font-bold px-2 py-0.5 rounded-full">0</span>
         </div>
-        <button type="button" onclick="closeCartDrawer()" class="p-1.5 rounded-lg hover:bg-neutral-100 text-[#111111]">
+        <button type="button" onclick="closeCartDrawer()" class="p-1.5 rounded-lg hover:bg-neutral-100 active:scale-90 text-[#111111] transition-transform">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
           </svg>
@@ -426,7 +684,7 @@
           type="button"
           id="btn-proceed-checkout"
           onclick="proceedToCheckout()"
-          class="w-full bg-[#111111] text-white font-bold py-3.5 rounded-xl text-sm hover:bg-neutral-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          class="w-full bg-[#111111] text-white font-bold py-3.5 rounded-xl text-sm hover:bg-neutral-800 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
         >
           ดำเนินการสั่งซื้อ
         </button>
@@ -435,14 +693,14 @@
   </div>
 
   <!-- ==================== MODAL 3: CHECKOUT FORM ==================== -->
-  <div id="checkout-modal" style="display: none;" class="fixed inset-0 z-50 items-center justify-center bg-black/60 p-3 sm:p-4" onclick="closeCheckoutModal()">
-    <div class="bg-white w-full max-w-lg rounded-2xl border-2 border-[#111111] shadow-2xl overflow-hidden max-h-[92vh] flex flex-col animate-slide-up" onclick="event.stopPropagation()">
+  <div id="checkout-modal" class="modal-backdrop fixed inset-0 z-50 items-center justify-center bg-black/60 p-3 sm:p-4" onclick="closeCheckoutModal()">
+    <div class="modal-panel bg-white w-full max-w-lg rounded-2xl border-2 border-[#111111] shadow-2xl overflow-hidden max-h-[92vh] flex flex-col" onclick="event.stopPropagation()">
       <div class="bg-[#111111] text-white px-6 py-4 flex items-center justify-between">
         <div>
           <h3 class="text-lg font-bold">ยืนยันคำสั่งซื้อ</h3>
           <p class="text-xs text-neutral-300">กรอกข้อมูลสำหรับจัดส่งในโรงเรียน</p>
         </div>
-        <button type="button" onclick="closeCheckoutModal()" class="text-neutral-300 hover:text-white p-1">
+        <button type="button" onclick="closeCheckoutModal()" class="text-neutral-300 hover:text-white active:scale-90 transition-transform p-1">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
           </svg>
@@ -466,7 +724,7 @@
             id="checkout-realname"
             required
             placeholder="เช่น นายณัฐพล ใจดี ม.5/2"
-            class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none"
+            class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none transition-colors"
           />
         </div>
 
@@ -477,7 +735,7 @@
             id="checkout-location"
             required
             placeholder="เช่น ตึก 3 ห้อง 337"
-            class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none"
+            class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none transition-colors"
           />
         </div>
 
@@ -492,13 +750,13 @@
             id="checkout-time"
             required
             placeholder="เช่น พักเที่ยง 12:15 หรือ หลังเลิกเรียน 16:00"
-            class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none"
+            class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none transition-colors"
           />
         </div>
 
         <button
           type="submit"
-          class="w-full bg-[#111111] text-white font-bold py-3.5 rounded-xl text-sm hover:bg-neutral-800 transition-colors"
+          class="w-full bg-[#111111] text-white font-bold py-3.5 rounded-xl text-sm hover:bg-neutral-800 active:scale-95 transition-all"
         >
           ยืนยันการสั่งซื้อ
         </button>
@@ -507,9 +765,9 @@
   </div>
 
   <!-- ==================== MODAL 4: ORDER CONFIRMATION ==================== -->
-  <div id="receipt-modal" style="display: none;" class="fixed inset-0 z-50 items-center justify-center bg-black/60 p-4" onclick="closeReceiptModal()">
-    <div class="bg-white w-full max-w-md rounded-2xl border-2 border-[#111111] shadow-2xl overflow-hidden animate-slide-up p-6 text-center" onclick="event.stopPropagation()">
-      <div class="w-16 h-16 bg-[#111111] text-white rounded-full flex items-center justify-center mx-auto mb-4">
+  <div id="receipt-modal" class="modal-backdrop fixed inset-0 z-50 items-center justify-center bg-black/60 p-4" onclick="closeReceiptModal()">
+    <div class="modal-panel bg-white w-full max-w-md rounded-2xl border-2 border-[#111111] shadow-2xl overflow-hidden p-6 text-center" onclick="event.stopPropagation()">
+      <div class="w-16 h-16 bg-[#111111] text-white rounded-full flex items-center justify-center mx-auto mb-4 animate-size-select">
         <svg class="w-9 h-9" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
         </svg>
@@ -522,7 +780,7 @@
       <button
         type="button"
         onclick="closeReceiptModal()"
-        class="mt-5 w-full bg-[#111111] text-white font-bold py-3 rounded-xl text-sm hover:bg-neutral-800 transition-colors"
+        class="mt-5 w-full bg-[#111111] text-white font-bold py-3 rounded-xl text-sm hover:bg-neutral-800 active:scale-95 transition-all"
       >
         กลับไปหน้าร้าน
       </button>
@@ -530,14 +788,14 @@
   </div>
 
   <!-- ==================== MODAL 5: CUSTOMER MY ORDERS ==================== -->
-  <div id="my-orders-modal" style="display: none;" class="fixed inset-0 z-50 items-center justify-center bg-black/60 p-3 sm:p-4" onclick="closeMyOrdersModal()">
-    <div class="bg-white w-full max-w-2xl rounded-2xl border-2 border-[#111111] shadow-2xl overflow-hidden max-h-[88vh] flex flex-col animate-slide-up" onclick="event.stopPropagation()">
+  <div id="my-orders-modal" class="modal-backdrop fixed inset-0 z-50 items-center justify-center bg-black/60 p-3 sm:p-4" onclick="closeMyOrdersModal()">
+    <div class="modal-panel bg-white w-full max-w-2xl rounded-2xl border-2 border-[#111111] shadow-2xl overflow-hidden max-h-[88vh] flex flex-col" onclick="event.stopPropagation()">
       <div class="bg-[#111111] text-white px-5 py-4 flex items-center justify-between">
         <div>
           <h3 class="text-lg font-bold">ออเดอร์ของฉัน</h3>
           <p class="text-xs text-neutral-300">เช็กสถานะคำสั่งซื้อของคุณแบบเรียลไทม์</p>
         </div>
-        <button type="button" onclick="closeMyOrdersModal()" class="text-neutral-300 hover:text-white p-1">
+        <button type="button" onclick="closeMyOrdersModal()" class="text-neutral-300 hover:text-white active:scale-90 transition-transform p-1">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
           </svg>
@@ -550,34 +808,44 @@
   </div>
 
   <!-- ==================== MODAL 6: ADMIN DASHBOARD ==================== -->
-  <div id="admin-modal" style="display: none;" class="fixed inset-0 z-50 items-center justify-center bg-black/70 p-2 sm:p-4" onclick="closeAdminModal()">
-    <div class="bg-white w-full max-w-5xl rounded-2xl border-2 border-[#111111] shadow-2xl overflow-hidden max-h-[94vh] flex flex-col animate-slide-up" onclick="event.stopPropagation()">
+  <div id="admin-modal" class="modal-backdrop fixed inset-0 z-50 items-center justify-center bg-black/70 p-2 sm:p-4" onclick="closeAdminModal()">
+    <div class="modal-panel bg-white w-full max-w-5xl rounded-2xl border-2 border-[#111111] shadow-2xl overflow-hidden max-h-[94vh] flex flex-col" onclick="event.stopPropagation()">
       <!-- 3 KPI Summary Cards + Reset Data Button -->
       <div class="p-3 sm:px-6 sm:pt-4 sm:pb-3 bg-[#F7F7F7] border-b border-neutral-200 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-extrabold text-neutral-600">สรุปยอดขาย &amp; คิวจัดส่ง</span>
-          <button
-            type="button"
-            onclick="openResetMetricsModal()"
-            class="inline-flex items-center gap-1.5 bg-white text-[#111111] border-2 border-[#111111] hover:bg-[#111111] hover:text-white px-3 py-1 rounded-xl text-xs font-extrabold transition-colors"
-          >
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-            </svg>
-            <span>รีเซ็ตข้อมูล</span>
-          </button>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-extrabold text-neutral-600">สรุปยอดขาย &amp; คิวจัดส่ง</span>
+            <button type="button" onclick="closeAdminModal()" class="text-xs font-bold text-neutral-400 hover:text-[#111111] underline sm:hidden">ปิดหน้าต่าง</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              onclick="openResetMetricsModal()"
+              class="inline-flex items-center gap-1.5 bg-white text-[#111111] border-2 border-[#111111] hover:bg-[#111111] hover:text-white active:scale-95 px-3 py-1 rounded-xl text-xs font-extrabold transition-all"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+              </svg>
+              <span>รีเซ็ตข้อมูล</span>
+            </button>
+            <button type="button" onclick="closeAdminModal()" class="hidden sm:inline-flex p-1.5 rounded-lg hover:bg-neutral-200 active:scale-90 text-[#111111] transition-transform" aria-label="ปิดหน้าแอดมิน">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
         </div>
 
         <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
-          <div class="bg-white border-2 border-[#111111] rounded-xl p-3 sm:p-4">
+          <div class="bg-white border-2 border-[#111111] rounded-xl p-3 sm:p-4 hover:-translate-y-0.5 transition-transform">
             <span class="text-[11px] sm:text-xs font-bold text-neutral-500 block">ขายไปแล้ว (ตัว)</span>
             <span id="kpi-sold-pieces" class="text-xl sm:text-2xl font-extrabold text-[#111111] mt-0.5 block">0</span>
           </div>
-          <div class="bg-white border-2 border-[#111111] rounded-xl p-3 sm:p-4">
+          <div class="bg-white border-2 border-[#111111] rounded-xl p-3 sm:p-4 hover:-translate-y-0.5 transition-transform">
             <span class="text-[11px] sm:text-xs font-bold text-neutral-500 block">ยอดขายรวม (บาท)</span>
             <span id="kpi-total-revenue" class="text-xl sm:text-2xl font-extrabold text-[#111111] mt-0.5 block">฿0</span>
           </div>
-          <div class="bg-white border-2 border-[#111111] rounded-xl p-3 sm:p-4">
+          <div class="bg-white border-2 border-[#111111] rounded-xl p-3 sm:p-4 hover:-translate-y-0.5 transition-transform">
             <span class="text-[11px] sm:text-xs font-bold text-neutral-500 block">ค้างส่ง (ออเดอร์)</span>
             <span id="kpi-pending-orders" class="text-xl sm:text-2xl font-extrabold text-[#111111] mt-0.5 block">0</span>
           </div>
@@ -586,42 +854,46 @@
 
       <!-- Admin Main Tabs -->
       <div class="grid grid-cols-3 border-b-2 border-[#111111] bg-neutral-100">
-        <button type="button" id="admin-tab-orders" onclick="switchAdminTab('orders')" class="py-3 text-xs sm:text-sm font-bold bg-white text-[#111111] border-r border-neutral-300 flex items-center justify-center gap-1.5">
+        <button type="button" id="admin-tab-orders" onclick="switchAdminTab('orders')" class="py-3 text-xs sm:text-sm font-bold bg-white text-[#111111] border-r border-neutral-300 flex items-center justify-center gap-1.5 transition-colors">
           <span>รายการสั่งซื้อ</span>
           <span id="admin-pending-badge" class="bg-[#111111] text-white text-[11px] font-bold px-2 py-0.5 rounded-full">0</span>
         </button>
-        <button type="button" id="admin-tab-products" onclick="switchAdminTab('products')" class="py-3 text-xs sm:text-sm font-semibold text-neutral-600 hover:text-[#111111] border-r border-neutral-300">
+        <button type="button" id="admin-tab-products" onclick="switchAdminTab('products')" class="py-3 text-xs sm:text-sm font-semibold text-neutral-600 hover:text-[#111111] border-r border-neutral-300 transition-colors">
           จัดการสินค้า &amp; สต็อก
         </button>
-        <button type="button" id="admin-tab-settings" onclick="switchAdminTab('settings')" class="py-3 text-xs sm:text-sm font-semibold text-neutral-600 hover:text-[#111111]">
+        <button type="button" id="admin-tab-settings" onclick="switchAdminTab('settings')" class="py-3 text-xs sm:text-sm font-semibold text-neutral-600 hover:text-[#111111] transition-colors">
           ตั้งค่าร้าน &amp; รหัสแอดมิน
         </button>
       </div>
 
       <div class="flex-1 overflow-y-auto p-4 sm:p-6 bg-[#F7F7F7]">
         <!-- TAB 1: ORDERS -->
-        <div id="admin-view-orders" class="space-y-4">
-          <!-- Sub-tabs: รอดำเนินการ | ส่งแล้ว | ยกเลิกแล้ว -->
+        <div id="admin-view-orders" class="space-y-4 animate-tab-content">
+          <!-- Sub-tabs: ทั้งหมด | รอดำเนินการ | ส่งแล้ว | ยกเลิกแล้ว -->
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="switchAdminOrderFilter('รอดำเนินการ')" data-order-tab="รอดำเนินการ" class="order-subtab px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-[#111111] bg-[#111111] text-white flex items-center gap-1.5">
+            <button type="button" onclick="switchAdminOrderFilter('รอดำเนินการ')" data-order-tab="รอดำเนินการ" class="order-subtab px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-[#111111] bg-[#111111] text-white active:scale-95 transition-all flex items-center gap-1.5">
               <span>รอดำเนินการ</span>
               <span id="count-order-pending" class="bg-white text-[#111111] text-[11px] px-1.5 py-0.2 rounded-full">0</span>
             </button>
-            <button type="button" onclick="switchAdminOrderFilter('จัดส่งสำเร็จแล้ว')" data-order-tab="จัดส่งสำเร็จแล้ว" class="order-subtab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border border-neutral-300 bg-white text-neutral-700 hover:border-[#111111] flex items-center gap-1.5">
+            <button type="button" onclick="switchAdminOrderFilter('จัดส่งสำเร็จแล้ว')" data-order-tab="จัดส่งสำเร็จแล้ว" class="order-subtab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border border-neutral-300 bg-white text-neutral-700 hover:border-[#111111] active:scale-95 transition-all flex items-center gap-1.5">
               <span>ส่งแล้ว</span>
               <span id="count-order-completed" class="bg-neutral-200 text-[#111111] text-[11px] px-1.5 py-0.2 rounded-full">0</span>
             </button>
-            <button type="button" onclick="switchAdminOrderFilter('ยกเลิกแล้ว')" data-order-tab="ยกเลิกแล้ว" class="order-subtab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border border-neutral-300 bg-white text-neutral-700 hover:border-[#111111] flex items-center gap-1.5">
+            <button type="button" onclick="switchAdminOrderFilter('ยกเลิกแล้ว')" data-order-tab="ยกเลิกแล้ว" class="order-subtab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border border-neutral-300 bg-white text-neutral-700 hover:border-[#111111] active:scale-95 transition-all flex items-center gap-1.5">
               <span>ยกเลิกแล้ว</span>
               <span id="count-order-cancelled" class="bg-neutral-200 text-[#111111] text-[11px] px-1.5 py-0.2 rounded-full">0</span>
+            </button>
+            <button type="button" onclick="switchAdminOrderFilter('ทั้งหมด')" data-order-tab="ทั้งหมด" class="order-subtab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border border-neutral-300 bg-white text-neutral-700 hover:border-[#111111] active:scale-95 transition-all flex items-center gap-1.5">
+              <span>ทั้งหมด</span>
+              <span id="count-order-all" class="bg-neutral-200 text-[#111111] text-[11px] px-1.5 py-0.2 rounded-full">0</span>
             </button>
           </div>
 
           <div id="admin-orders-list" class="space-y-3"></div>
         </div>
 
-        <!-- TAB 2: PRODUCTS & PER-SIZE STOCK -->
-        <div id="admin-view-products" style="display: none;" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- TAB 2: PRODUCTS & PER-SIZE STOCK & MULTI-ANGLE IMAGES -->
+        <div id="admin-view-products" style="display: none;" class="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-tab-content">
           <div class="lg:col-span-5 bg-white border-2 border-[#111111] rounded-2xl p-5 h-fit">
             <div class="flex items-center justify-between mb-4">
               <h4 id="admin-form-title" class="text-base font-extrabold text-[#111111]">+ เพิ่มสินค้าใหม่</h4>
@@ -640,7 +912,7 @@
                   <span id="admin-img-placeholder" class="text-[11px] text-neutral-400 text-center px-1">ตัวอย่างรูป</span>
                 </div>
                 <div class="flex-1 space-y-1.5">
-                  <label class="block text-xs font-bold text-[#111111]">อัปโหลดรูปจากเครื่อง</label>
+                  <label class="block text-xs font-bold text-[#111111]">อัปโหลดรูปหลักจากเครื่อง</label>
                   <input
                     type="file"
                     id="admin-prod-file"
@@ -652,14 +924,24 @@
               </div>
 
               <div>
-                <label class="block text-xs font-bold text-[#111111] mb-1">หรือวางลิงก์รูปภาพ (Image URL)</label>
+                <label class="block text-xs font-bold text-[#111111] mb-1">หรือวางลิงก์รูปภาพหลัก (Image URL)</label>
                 <input
                   type="url"
                   id="admin-prod-imgurl"
                   oninput="handleImageUrlInput(event)"
                   placeholder="https://..."
-                  class="w-full border border-neutral-300 focus:border-[#111111] rounded-xl px-3 py-2 text-xs focus:outline-none"
+                  class="w-full border border-neutral-300 focus:border-[#111111] rounded-xl px-3 py-2 text-xs focus:outline-none transition-colors"
                 />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-[#111111] mb-1">ลิงก์รูปมุมเพิ่มเติม (ใส่ได้หลายลิงก์ แยกบรรทัด)</label>
+                <textarea
+                  id="admin-prod-extra-images"
+                  rows="2"
+                  placeholder="วางลิงก์รูปมุมหลัง/ดีเทล แยกบรรทัดละ 1 ลิงก์ (แสดงเมื่อกดดูรายละเอียดสินค้า)"
+                  class="w-full border border-neutral-300 focus:border-[#111111] rounded-xl px-3 py-2 text-xs focus:outline-none transition-colors"
+                ></textarea>
               </div>
 
               <div>
@@ -669,7 +951,7 @@
                   id="admin-prod-name"
                   required
                   placeholder="เช่น เสื้อยืด Oversize Boxy Fit"
-                  class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-3.5 py-2 text-sm font-medium focus:outline-none"
+                  class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-3.5 py-2 text-sm font-medium focus:outline-none transition-colors"
                 />
               </div>
 
@@ -683,14 +965,14 @@
                     min="1"
                     step="1"
                     placeholder="290"
-                    class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-3.5 py-2 text-sm font-bold focus:outline-none"
+                    class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-3.5 py-2 text-sm font-bold focus:outline-none transition-colors"
                   />
                 </div>
                 <div>
                   <label class="block text-xs font-bold text-[#111111] mb-1">หมวดหมู่</label>
                   <select
                     id="admin-prod-category"
-                    class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-2.5 py-2 text-xs font-semibold focus:outline-none bg-white"
+                    class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-2.5 py-2 text-xs font-semibold focus:outline-none bg-white transition-colors"
                   >
                     <option value="เสื้อยืด (T-Shirt)">เสื้อยืด (T-Shirt)</option>
                     <option value="เสื้อฮู้ด/สเวตเตอร์ (Hoodie)">เสื้อฮู้ด/สเวตเตอร์ (Hoodie)</option>
@@ -715,9 +997,9 @@
                   <div class="bg-white border border-neutral-300 rounded-xl p-2 flex flex-col items-center">
                     <span class="text-xs font-extrabold text-[#111111] mb-1">ไซซ์ S</span>
                     <div class="flex items-center border border-[#111111] rounded-lg overflow-hidden">
-                      <button type="button" onclick="stepSizeStock('S', -1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100">-</button>
+                      <button type="button" onclick="stepSizeStock('S', -1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100 active:scale-90 transition-transform">-</button>
                       <input type="number" id="stock-input-S" min="0" value="0" oninput="updateStockSummaryBanner()" class="w-9 text-center text-xs font-extrabold focus:outline-none" />
-                      <button type="button" onclick="stepSizeStock('S', 1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100">+</button>
+                      <button type="button" onclick="stepSizeStock('S', 1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100 active:scale-90 transition-transform">+</button>
                     </div>
                   </div>
 
@@ -725,9 +1007,9 @@
                   <div class="bg-white border border-neutral-300 rounded-xl p-2 flex flex-col items-center">
                     <span class="text-xs font-extrabold text-[#111111] mb-1">ไซซ์ M</span>
                     <div class="flex items-center border border-[#111111] rounded-lg overflow-hidden">
-                      <button type="button" onclick="stepSizeStock('M', -1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100">-</button>
+                      <button type="button" onclick="stepSizeStock('M', -1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100 active:scale-90 transition-transform">-</button>
                       <input type="number" id="stock-input-M" min="0" value="0" oninput="updateStockSummaryBanner()" class="w-9 text-center text-xs font-extrabold focus:outline-none" />
-                      <button type="button" onclick="stepSizeStock('M', 1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100">+</button>
+                      <button type="button" onclick="stepSizeStock('M', 1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100 active:scale-90 transition-transform">+</button>
                     </div>
                   </div>
 
@@ -735,9 +1017,9 @@
                   <div class="bg-white border border-neutral-300 rounded-xl p-2 flex flex-col items-center">
                     <span class="text-xs font-extrabold text-[#111111] mb-1">ไซซ์ L</span>
                     <div class="flex items-center border border-[#111111] rounded-lg overflow-hidden">
-                      <button type="button" onclick="stepSizeStock('L', -1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100">-</button>
+                      <button type="button" onclick="stepSizeStock('L', -1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100 active:scale-90 transition-transform">-</button>
                       <input type="number" id="stock-input-L" min="0" value="1" oninput="updateStockSummaryBanner()" class="w-9 text-center text-xs font-extrabold focus:outline-none" />
-                      <button type="button" onclick="stepSizeStock('L', 1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100">+</button>
+                      <button type="button" onclick="stepSizeStock('L', 1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100 active:scale-90 transition-transform">+</button>
                     </div>
                   </div>
 
@@ -745,9 +1027,9 @@
                   <div class="bg-white border border-neutral-300 rounded-xl p-2 flex flex-col items-center">
                     <span class="text-xs font-extrabold text-[#111111] mb-1">ไซซ์ XL</span>
                     <div class="flex items-center border border-[#111111] rounded-lg overflow-hidden">
-                      <button type="button" onclick="stepSizeStock('XL', -1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100">-</button>
+                      <button type="button" onclick="stepSizeStock('XL', -1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100 active:scale-90 transition-transform">-</button>
                       <input type="number" id="stock-input-XL" min="0" value="1" oninput="updateStockSummaryBanner()" class="w-9 text-center text-xs font-extrabold focus:outline-none" />
-                      <button type="button" onclick="stepSizeStock('XL', 1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100">+</button>
+                      <button type="button" onclick="stepSizeStock('XL', 1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100 active:scale-90 transition-transform">+</button>
                     </div>
                   </div>
 
@@ -755,15 +1037,15 @@
                   <div class="bg-white border border-neutral-300 rounded-xl p-2 flex flex-col items-center col-span-2 sm:col-span-2">
                     <span class="text-xs font-extrabold text-[#111111] mb-1">Freesize</span>
                     <div class="flex items-center border border-[#111111] rounded-lg overflow-hidden">
-                      <button type="button" onclick="stepSizeStock('Freesize', -1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100">-</button>
+                      <button type="button" onclick="stepSizeStock('Freesize', -1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100 active:scale-90 transition-transform">-</button>
                       <input type="number" id="stock-input-Freesize" min="0" value="0" oninput="updateStockSummaryBanner()" class="w-10 text-center text-xs font-extrabold focus:outline-none" />
-                      <button type="button" onclick="stepSizeStock('Freesize', 1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100">+</button>
+                      <button type="button" onclick="stepSizeStock('Freesize', 1)" class="w-7 h-7 font-bold text-sm hover:bg-neutral-100 active:scale-90 transition-transform">+</button>
                     </div>
                   </div>
                 </div>
 
                 <!-- Live Stock Breakdown Banner -->
-                <div id="stock-summary-banner" class="bg-[#111111] text-white rounded-lg px-3 py-2 text-xs font-bold text-center">
+                <div id="stock-summary-banner" class="bg-[#111111] text-white rounded-lg px-3 py-2 text-xs font-bold text-center transition-all">
                   รวมทั้งหมด 2 ตัว: L (1), XL (1)
                 </div>
               </div>
@@ -774,13 +1056,13 @@
                   id="admin-prod-desc"
                   rows="2"
                   placeholder="รายละเอียดเนื้อผ้า รอบอก ความยาว..."
-                  class="w-full border border-neutral-300 focus:border-[#111111] rounded-xl px-3.5 py-2 text-xs focus:outline-none"
+                  class="w-full border border-neutral-300 focus:border-[#111111] rounded-xl px-3.5 py-2 text-xs focus:outline-none transition-colors"
                 ></textarea>
               </div>
 
               <button
                 type="submit"
-                class="w-full bg-[#111111] text-white font-bold py-3 rounded-xl text-sm hover:bg-neutral-800 transition-colors"
+                class="w-full bg-[#111111] text-white font-bold py-3 rounded-xl text-sm hover:bg-neutral-800 active:scale-95 transition-all"
               >
                 บันทึกสินค้า
               </button>
@@ -794,7 +1076,7 @@
         </div>
 
         <!-- TAB 3: SETTINGS & SECURITY -->
-        <div id="admin-view-settings" style="display: none;" class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+        <div id="admin-view-settings" style="display: none;" class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto animate-tab-content">
           <!-- Announcement Bar Settings -->
           <div class="bg-white border-2 border-[#111111] rounded-2xl p-5 sm:p-6 space-y-4 h-fit">
             <div>
@@ -812,10 +1094,10 @@
                   type="text"
                   id="setting-announcement-text"
                   placeholder="เช่น วันนี้พักเที่ยงไม่อยู่ห้อง 337 นัดรับได้ตอนเลิกเรียน 15.30 น."
-                  class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium focus:outline-none"
+                  class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium focus:outline-none transition-colors"
                 />
               </div>
-              <button type="submit" class="w-full bg-[#111111] text-white font-bold py-2.5 rounded-xl text-sm hover:bg-neutral-800 transition-colors">
+              <button type="submit" class="w-full bg-[#111111] text-white font-bold py-2.5 rounded-xl text-sm hover:bg-neutral-800 active:scale-95 transition-all">
                 บันทึกประกาศหน้าร้าน
               </button>
             </form>
@@ -835,7 +1117,7 @@
                     type="text"
                     id="admin-sec-username"
                     required
-                    class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-3.5 py-2 text-sm font-medium focus:outline-none"
+                    class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-3.5 py-2 text-sm font-medium focus:outline-none transition-colors"
                   />
                 </div>
                 <div>
@@ -845,10 +1127,10 @@
                     id="admin-sec-password"
                     required
                     placeholder="กรอกรหัสผ่านใหม่"
-                    class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-3.5 py-2 text-sm font-medium focus:outline-none"
+                    class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-3.5 py-2 text-sm font-medium focus:outline-none transition-colors"
                   />
                 </div>
-                <button type="submit" class="w-full bg-[#111111] text-white font-bold py-2.5 rounded-xl text-sm hover:bg-neutral-800 transition-colors">
+                <button type="submit" class="w-full bg-[#111111] text-white font-bold py-2.5 rounded-xl text-sm hover:bg-neutral-800 active:scale-95 transition-all">
                   บันทึกรหัสผ่านแอดมิน
                 </button>
               </form>
@@ -856,7 +1138,7 @@
 
             <div class="bg-white border border-neutral-300 rounded-2xl p-4 text-xs space-y-1">
               <div class="font-extrabold text-[#111111]">สถานะฐานข้อมูล (Database Sync)</div>
-              <div id="firebase-status-text" class="text-neutral-600">โหมดจัดเก็บในเครื่อง (LocalStorage) — พร้อมอัปเกรด Firebase</div>
+              <div id="firebase-status-text" class="text-neutral-600">กำลังเชื่อมต่อ Firebase Firestore...</div>
             </div>
           </div>
         </div>
@@ -865,15 +1147,15 @@
   </div>
 
   <!-- ==================== MODAL 7: CONFIRM DELETE ==================== -->
-  <div id="confirm-modal" style="display: none;" class="fixed inset-0 z-[60] items-center justify-center bg-black/70 p-4" onclick="closeConfirmModal()">
-    <div class="bg-white w-full max-w-sm rounded-2xl border-2 border-[#111111] p-6 shadow-2xl animate-slide-up" onclick="event.stopPropagation()">
+  <div id="confirm-modal" class="modal-backdrop fixed inset-0 z-[60] items-center justify-center bg-black/70 p-4" onclick="closeConfirmModal()">
+    <div class="modal-panel bg-white w-full max-w-sm rounded-2xl border-2 border-[#111111] p-6 shadow-2xl" onclick="event.stopPropagation()">
       <h4 class="text-base font-extrabold text-[#111111]">ยืนยันการลบสินค้า?</h4>
       <p id="confirm-message" class="text-sm text-neutral-600 mt-1.5">คุณต้องการลบสินค้านี้ออกจากร้านใช่หรือไม่</p>
       <div class="mt-5 grid grid-cols-2 gap-2.5">
-        <button type="button" onclick="closeConfirmModal()" class="py-2.5 rounded-xl border-2 border-neutral-300 font-bold text-sm text-[#111111] hover:border-[#111111]">
+        <button type="button" onclick="closeConfirmModal()" class="py-2.5 rounded-xl border-2 border-neutral-300 font-bold text-sm text-[#111111] hover:border-[#111111] active:scale-95 transition-all">
           ยกเลิก
         </button>
-        <button type="button" onclick="confirmDeleteProduct()" class="py-2.5 rounded-xl bg-[#111111] text-white font-bold text-sm hover:bg-neutral-800">
+        <button type="button" onclick="confirmDeleteProduct()" class="py-2.5 rounded-xl bg-[#111111] text-white font-bold text-sm hover:bg-neutral-800 active:scale-95 transition-all">
           ยืนยันลบ
         </button>
       </div>
@@ -881,14 +1163,14 @@
   </div>
 
   <!-- ==================== MODAL 8: RESET METRICS VERIFICATION ==================== -->
-  <div id="reset-metrics-modal" style="display: none;" class="fixed inset-0 z-[65] items-center justify-center bg-black/75 p-4" onclick="closeResetMetricsModal()">
-    <div class="bg-white w-full max-w-md rounded-2xl border-2 border-[#111111] shadow-2xl overflow-hidden animate-slide-up" onclick="event.stopPropagation()">
+  <div id="reset-metrics-modal" class="modal-backdrop fixed inset-0 z-[65] items-center justify-center bg-black/75 p-4" onclick="closeResetMetricsModal()">
+    <div class="modal-panel bg-white w-full max-w-md rounded-2xl border-2 border-[#111111] shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
       <div class="bg-[#111111] text-white px-5 py-4 flex items-center justify-between">
         <div>
           <h4 class="text-base font-extrabold">ยืนยันการรีเซ็ตข้อมูลยอดขาย</h4>
           <p class="text-[11px] text-neutral-300 mt-0.5">กรอกรหัสผ่านแอดมินชุดเดียวกับที่เข้าสู่ระบบ</p>
         </div>
-        <button type="button" onclick="closeResetMetricsModal()" class="text-neutral-300 hover:text-white p-1">
+        <button type="button" onclick="closeResetMetricsModal()" class="text-neutral-300 hover:text-white active:scale-90 transition-transform p-1">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
           </svg>
@@ -900,7 +1182,7 @@
           ระบบจะล้างยอด <strong class="text-[#111111]">ขายไปแล้ว (ตัว)</strong>, <strong class="text-[#111111]">ยอดขายรวม (บาท)</strong> และประวัติออเดอร์ทั้งหมดให้กลับเป็น <strong class="text-[#111111]">0</strong> (รายการสินค้าและสต็อกในร้านจะยังคงอยู่เหมือนเดิม)
         </p>
 
-        <div id="reset-metrics-error" style="display: none;" class="bg-red-50 border-l-4 border-red-600 text-red-700 text-xs font-bold p-3 rounded-r-lg"></div>
+        <div id="reset-metrics-error" style="display: none;" class="bg-red-50 border-l-4 border-red-600 text-red-700 text-xs font-bold p-3 rounded-r-lg animate-tab-content"></div>
 
         <div>
           <label class="block text-xs font-bold text-[#111111] mb-1.5">ชื่อผู้ใช้แอดมิน (Username) <span class="text-red-600">*</span></label>
@@ -910,7 +1192,7 @@
             required
             autocomplete="off"
             placeholder="กรอก Username แอดมิน"
-            class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none"
+            class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none transition-colors"
           />
         </div>
 
@@ -922,7 +1204,7 @@
             required
             autocomplete="off"
             placeholder="กรอก Password แอดมิน"
-            class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none"
+            class="w-full border-2 border-neutral-300 focus:border-[#111111] rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none transition-colors"
           />
         </div>
 
@@ -930,13 +1212,13 @@
           <button
             type="button"
             onclick="closeResetMetricsModal()"
-            class="py-2.5 rounded-xl border-2 border-neutral-300 font-bold text-sm text-[#111111] hover:border-[#111111] transition-colors"
+            class="py-2.5 rounded-xl border-2 border-neutral-300 font-bold text-sm text-[#111111] hover:border-[#111111] active:scale-95 transition-all"
           >
             ยกเลิก
           </button>
           <button
             type="submit"
-            class="py-2.5 rounded-xl bg-[#111111] text-white font-bold text-sm hover:bg-neutral-800 transition-colors"
+            class="py-2.5 rounded-xl bg-[#111111] text-white font-bold text-sm hover:bg-neutral-800 active:scale-95 transition-all"
           >
             ยืนยันรีเซ็ตข้อมูล
           </button>
@@ -961,17 +1243,16 @@
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     // ==================== FIREBASE CONFIGURATION ====================
-    // วางค่า Config จากโปรเจกต์ Firebase ของคุณตรงนี้เพื่อให้ข้อมูลซิงก์ข้ามเครื่องแบบเรียลไทม์
-    // หากยังปล่อย apiKey ว่างไว้ เว็บจะทำงานในโหมด LocalStorage อัตโนมัติโดยไม่เกิด Error
- const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyCDWUzlbgW1mLiZ4d64EqssuixX68npsGo",
-  authDomain: "nfp-resell.firebaseapp.com",
-  projectId: "nfp-resell",
-  storageBucket: "nfp-resell.firebasestorage.app",
-  messagingSenderId: "185336075157",
-  appId: "1:185336075157:web:3c631c6f647e34e0839c9c",
-  measurementId: "G-09DXH3ESTS"
-};
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCDWUzlbgW1mLiZ4d64EqssuixX68npsGo",
+      authDomain: "nfp-resell.firebaseapp.com",
+      projectId: "nfp-resell",
+      storageBucket: "nfp-resell.firebasestorage.app",
+      messagingSenderId: "185336075157",
+      appId: "1:185336075157:web:3c631c6f647e34e0839c9c",
+      measurementId: "G-09DXH3ESTS"
+    };
+
     const SIZES_LIST = ['S', 'M', 'L', 'XL', 'Freesize'];
 
     const STORAGE_KEYS = {
@@ -995,6 +1276,7 @@
         stock: { S: 0, M: 1, L: 2, XL: 1, Freesize: 0 },
         description: 'ผ้า Cotton Heavyweight 250 แกรม อยู่ทรงสวย คอฟิตไม่ย้วย ทรงสตรีทใส่สบาย',
         image: '',
+        images: [],
         soldOut: false
       },
       {
@@ -1005,6 +1287,7 @@
         stock: { S: 1, M: 2, L: 1, XL: 0, Freesize: 0 },
         description: 'ผ้า Cotton 100% หนานุ่มไม่บาง ทรงหลวมมินิมอล แมตช์ได้กับทุกชุด',
         image: '',
+        images: [],
         soldOut: false
       },
       {
@@ -1015,6 +1298,7 @@
         stock: { S: 0, M: 0, L: 1, XL: 1, Freesize: 0 },
         description: 'ผ้าสำลีพรีเมียม 400 แกรม ฮู้ดตั้งสวย กันหนาวในห้องเรียนได้สบาย (เหลือ L 1 ตัว, XL 1 ตัว)',
         image: '',
+        images: [],
         soldOut: false
       },
       {
@@ -1025,6 +1309,7 @@
         stock: { S: 0, M: 1, L: 1, XL: 0, Freesize: 0 },
         description: 'ผ้าคอตตอนทวิลเนื้อแน่น กระเป๋าข้างใหญ่ มีเชือกรูดปลายขาปรับทรงได้',
         image: '',
+        images: [],
         soldOut: false
       },
       {
@@ -1035,6 +1320,7 @@
         stock: { S: 0, M: 0, L: 1, XL: 0, Freesize: 0 },
         description: 'ผ้ายีนส์ฟอกสีวินเทจ กระดุมโลหะรมดำ ใส่คลุมเท่ๆ ตัวเดียวจบ (เหลือตัวสุดท้าย ไซซ์ L)',
         image: '',
+        images: [],
         soldOut: false
       },
       {
@@ -1045,6 +1331,7 @@
         stock: { S: 0, M: 0, L: 0, XL: 0, Freesize: 3 },
         description: 'หมวกแก๊ปผ้าคอตตอนสีดำสนิท ปรับขนาดด้านหลังได้ด้วยตัวล็อกโลหะ',
         image: '',
+        images: [],
         soldOut: false
       }
     ];
@@ -1066,10 +1353,58 @@
     let adminOrderFilter = 'รอดำเนินการ';
 
     let activeProduct = null;
+    let activeGalleryImages = [];
+    let activeGalleryIndex = 0;
     let activeSelectedSize = '';
     let activeDetailQty = 1;
     let uploadedImageData = '';
     let pendingDeleteId = null;
+
+    // ==================== ANIMATED MODAL & DRAWER CONTROLLERS ====================
+    function openAnimatedModal(modalId, displayType = 'flex') {
+      const el = document.getElementById(modalId);
+      if (!el) return;
+      el.classList.remove('is-closing');
+      el.style.display = displayType;
+      void el.offsetWidth; // Force reflow to trigger transition cleanly
+      requestAnimationFrame(() => {
+        el.classList.add('is-open');
+      });
+    }
+
+    function closeAnimatedModal(modalId, onClosed) {
+      const el = document.getElementById(modalId);
+      if (!el || el.style.display === 'none') return;
+      el.classList.remove('is-open');
+      el.classList.add('is-closing');
+      setTimeout(() => {
+        el.style.display = 'none';
+        el.classList.remove('is-closing');
+        if (typeof onClosed === 'function') onClosed();
+      }, 240);
+    }
+
+    function openAnimatedDrawer(drawerId) {
+      const el = document.getElementById(drawerId);
+      if (!el) return;
+      el.classList.remove('is-closing');
+      el.style.display = 'block';
+      void el.offsetWidth;
+      requestAnimationFrame(() => {
+        el.classList.add('is-open');
+      });
+    }
+
+    function closeAnimatedDrawer(drawerId) {
+      const el = document.getElementById(drawerId);
+      if (!el || el.style.display === 'none') return;
+      el.classList.remove('is-open');
+      el.classList.add('is-closing');
+      setTimeout(() => {
+        el.style.display = 'none';
+        el.classList.remove('is-closing');
+      }, 260);
+    }
 
     // ==================== STOCK HELPER FUNCTIONS ====================
     function normalizeStock(stockObj) {
@@ -1080,6 +1415,20 @@
         });
       }
       return normalized;
+    }
+
+    function getProductAllImages(product) {
+      if (!product) return [];
+      const list = [];
+      if (product.image && product.image.trim()) list.push(product.image.trim());
+      if (Array.isArray(product.images)) {
+        product.images.forEach(url => {
+          if (url && typeof url === 'string' && url.trim() && !list.includes(url.trim())) {
+            list.push(url.trim());
+          }
+        });
+      }
+      return list;
     }
 
     function getTotalStock(product) {
@@ -1135,7 +1484,8 @@
         if (Array.isArray(storedProds) && storedProds.length > 0) {
           products = storedProds.map(p => ({
             ...p,
-            stock: normalizeStock(p.stock)
+            stock: normalizeStock(p.stock),
+            images: Array.isArray(p.images) ? p.images : []
           }));
         } else {
           products = JSON.parse(JSON.stringify(INITIAL_PRODUCTS));
@@ -1251,7 +1601,11 @@
 
         onSnapshot(collection(db, 'products'), (snap) => {
           if (!snap.empty) {
-            products = snap.docs.map(d => ({ ...d.data(), stock: normalizeStock(d.data().stock) }));
+            products = snap.docs.map(d => ({
+              ...d.data(),
+              stock: normalizeStock(d.data().stock),
+              images: Array.isArray(d.data().images) ? d.data().images : []
+            }));
             saveLocal(STORAGE_KEYS.PRODUCTS, products);
             renderProducts();
             renderAdminProducts();
@@ -1292,7 +1646,7 @@
       renderAnnouncementBar();
       renderAuthUI();
       renderProducts();
-      renderCartUI();
+      renderCartUI(false);
       refreshAdminDashboardStats();
       initFirebaseIfConfigured();
 
@@ -1302,7 +1656,23 @@
           searchQuery = e.target.value.trim().toLowerCase();
           renderProducts();
         });
+        searchEl.addEventListener('keydown', function(e) {
+          if (e.key === 'Escape') closeSearchBox();
+        });
       }
+
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+          closeProductModal();
+          closeCartDrawer();
+          closeCheckoutModal();
+          closeReceiptModal();
+          closeMyOrdersModal();
+          closeAuthModal();
+          closeConfirmModal();
+          closeResetMetricsModal();
+        }
+      });
     }
 
     // ==================== ANNOUNCEMENT BAR ====================
@@ -1327,13 +1697,13 @@
         area.innerHTML = `
           <span class="text-neutral-300">สวัสดี, <strong class="text-white">${escapeHtml(currentUser.username)}</strong></span>
           <span class="text-neutral-600">|</span>
-          <button type="button" onclick="logoutUser()" class="text-white hover:underline font-bold">ออกจากระบบ</button>
+          <button type="button" onclick="logoutUser()" class="text-white hover:underline font-bold active:scale-95 transition-transform">ออกจากระบบ</button>
         `;
         btnMyOrders.style.display = 'inline-flex';
         btnAdmin.style.display = currentUser.role === 'admin' ? 'inline-flex' : 'none';
       } else {
         area.innerHTML = `
-          <button type="button" onclick="openAuthModal()" class="bg-white text-[#111111] px-3 py-0.5 rounded font-bold hover:bg-neutral-200 transition-colors">
+          <button type="button" onclick="openAuthModal()" class="bg-white text-[#111111] px-3 py-0.5 rounded font-bold hover:bg-neutral-200 active:scale-95 transition-all">
             เข้าสู่ระบบ
           </button>
         `;
@@ -1345,12 +1715,12 @@
     window.openAuthModal = function() {
       document.getElementById('auth-error').style.display = 'none';
       document.getElementById('auth-form').reset();
-      document.getElementById('auth-modal').style.display = 'flex';
-      setTimeout(() => document.getElementById('auth-username').focus(), 80);
+      openAnimatedModal('auth-modal', 'flex');
+      setTimeout(() => document.getElementById('auth-username').focus(), 140);
     };
 
     window.closeAuthModal = function() {
-      document.getElementById('auth-modal').style.display = 'none';
+      closeAnimatedModal('auth-modal');
     };
 
     window.handleAuthSubmit = function(e) {
@@ -1392,7 +1762,33 @@
       showToast('ออกจากระบบเรียบร้อยแล้ว');
     };
 
-    // ==================== CATALOG & FILTERS ====================
+    // ==================== EXPANDABLE SEARCH & FILTERS ====================
+    window.toggleSearchBox = function() {
+      const wrap = document.getElementById('search-box-wrap');
+      const input = document.getElementById('search-input');
+      if (!wrap || !input) return;
+
+      if (!wrap.classList.contains('is-expanded')) {
+        wrap.classList.add('is-expanded');
+        setTimeout(() => input.focus(), 120);
+      } else if (input.value.trim() !== '') {
+        applySearch();
+      } else {
+        closeSearchBox();
+      }
+    };
+
+    window.closeSearchBox = function() {
+      const wrap = document.getElementById('search-box-wrap');
+      const input = document.getElementById('search-input');
+      if (input) input.value = '';
+      if (wrap) wrap.classList.remove('is-expanded');
+      if (searchQuery !== '') {
+        searchQuery = '';
+        renderProducts();
+      }
+    };
+
     window.applySearch = function() {
       searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
       renderProducts();
@@ -1402,9 +1798,9 @@
       selectedCategory = cat;
       document.querySelectorAll('.cat-pill').forEach(btn => {
         if (btn.dataset.cat === cat) {
-          btn.className = 'cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold border-2 border-[#111111] bg-[#111111] text-white transition-colors';
+          btn.className = 'cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold border-2 border-[#111111] bg-[#111111] text-white active:scale-95 transition-all duration-200 animate-size-select';
         } else {
-          btn.className = 'cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold border border-neutral-300 bg-white text-neutral-700 hover:border-[#111111] hover:text-[#111111] transition-colors';
+          btn.className = 'cat-pill shrink-0 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold border border-neutral-300 bg-white text-neutral-700 hover:border-[#111111] hover:text-[#111111] active:scale-95 transition-all duration-200';
         }
       });
       document.getElementById('catalog-heading').textContent = cat === 'ทั้งหมด' ? 'สินค้าทั้งหมด' : cat;
@@ -1419,15 +1815,15 @@
     };
 
     window.resetFilters = function() {
-      document.getElementById('search-input').value = '';
-      searchQuery = '';
+      closeSearchBox();
       setSort('default');
       selectCategory('ทั้งหมด');
     };
 
+    // Main Grid shows ONLY the first cover image of each product
     function renderProductMedia(p, soldOut) {
       if (p.image && p.image.trim() !== '') {
-        return `<img src="${escapeAttr(p.image)}" alt="${escapeAttr(p.name)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ${soldOut ? 'grayscale opacity-65' : ''}" onerror="this.parentElement.innerHTML = getClothingSvg('${escapeAttr(p.category)}', '${escapeAttr(p.name)}')" />`;
+        return `<img src="${escapeAttr(p.image)}" alt="${escapeAttr(p.name)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out ${soldOut ? 'grayscale opacity-65' : ''}" onerror="this.parentElement.innerHTML = getClothingSvg('${escapeAttr(p.category)}', '${escapeAttr(p.name)}')" />`;
       }
       return getClothingSvg(p.category, p.name);
     }
@@ -1462,27 +1858,29 @@
       empty.style.display = 'none';
       grid.style.display = 'grid';
 
-      grid.innerHTML = list.map(p => {
+      grid.innerHTML = list.map((p, index) => {
         const soldOut = isProductSoldOut(p);
         const totalStock = getTotalStock(p);
         const availSizes = getAvailableSizesWithStock(p);
+        const staggerDelay = Math.min(index * 45, 450);
 
         return `
           <div
             onclick="openProductModal('${p.id}')"
-            class="group bg-white rounded-2xl border border-neutral-200 hover:border-[#111111] hover:shadow-md transition-all duration-200 overflow-hidden cursor-pointer flex flex-col ${soldOut ? 'opacity-80' : ''}"
+            style="animation-delay: ${staggerDelay}ms;"
+            class="product-card-anim product-card-hover group bg-white rounded-2xl border border-neutral-200 hover:border-[#111111] overflow-hidden cursor-pointer flex flex-col active:scale-[0.98] ${soldOut ? 'opacity-80' : ''}"
           >
-            <div class="relative aspect-square bg-neutral-100 overflow-hidden">
+            <div class="card-shine relative aspect-square bg-neutral-100 overflow-hidden">
               ${renderProductMedia(p, soldOut)}
-              <span class="absolute top-2 left-2 bg-white/95 text-[#111111] text-[10px] font-bold px-2 py-0.5 rounded-md border border-neutral-200">
+              <span class="absolute top-2 left-2 bg-white/95 backdrop-blur-xs text-[#111111] text-[10px] font-bold px-2 py-0.5 rounded-md border border-neutral-200 z-10">
                 ${escapeHtml(p.category || 'เสื้อผ้า')}
               </span>
               ${!soldOut ? `
-                <span class="absolute bottom-2 right-2 bg-[#111111]/90 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">
+                <span class="absolute bottom-2 right-2 bg-[#111111]/90 text-white text-[10px] font-bold px-2 py-0.5 rounded-md z-10">
                   เหลือ ${totalStock} ตัว
                 </span>
               ` : `
-                <div class="absolute inset-0 bg-black/55 flex items-center justify-center p-2">
+                <div class="absolute inset-0 bg-black/55 flex items-center justify-center p-2 z-10">
                   <span class="bg-[#111111] text-white border-2 border-white px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold tracking-wider shadow-lg">
                     สินค้าหมด
                   </span>
@@ -1507,7 +1905,7 @@
                 </div>
                 ${soldOut
                   ? `<span class="text-[11px] font-bold bg-neutral-200 text-neutral-600 px-2.5 py-1 rounded-lg">สินค้าหมด</span>`
-                  : `<span class="text-[11px] font-bold bg-[#111111] text-white px-2.5 py-1 rounded-lg">เลือกไซซ์</span>`
+                  : `<span class="text-[11px] font-bold bg-[#111111] text-white px-2.5 py-1 rounded-lg group-hover:px-3 transition-all">เลือกไซซ์</span>`
                 }
               </div>
             </div>
@@ -1516,12 +1914,14 @@
       }).join('');
     }
 
-    // ==================== PRODUCT DETAIL MODAL (PER-SIZE STOCK) ====================
+    // ==================== PRODUCT DETAIL MODAL & MULTI-ANGLE GALLERY ====================
     window.openProductModal = function(productId) {
       const prod = products.find(p => p.id === productId);
       if (!prod) return;
       activeProduct = prod;
       activeDetailQty = 1;
+      activeGalleryImages = getProductAllImages(prod);
+      activeGalleryIndex = 0;
 
       const soldOut = isProductSoldOut(prod);
       const totalStock = getTotalStock(prod);
@@ -1529,15 +1929,7 @@
       const availSizes = SIZES_LIST.filter(sz => st[sz] > 0);
       activeSelectedSize = !soldOut && availSizes.length > 0 ? availSizes[0] : '';
 
-      const imgWrap = document.getElementById('detail-image-wrap');
-      imgWrap.innerHTML = `
-        ${renderProductMedia(prod, soldOut)}
-        ${soldOut ? `
-          <div class="absolute inset-0 bg-black/55 flex items-center justify-center">
-            <span class="bg-[#111111] text-white border-2 border-white px-4 py-1.5 rounded-xl text-sm font-extrabold tracking-wider">สินค้าหมด</span>
-          </div>
-        ` : ''}
-      `;
+      renderDetailGallery();
 
       document.getElementById('detail-category').textContent = prod.category || 'เสื้อผ้า';
       document.getElementById('detail-name').textContent = prod.name;
@@ -1551,7 +1943,58 @@
 
       renderDetailSizes();
       updateDetailQtyUI();
-      document.getElementById('product-modal').style.display = 'flex';
+      openAnimatedModal('product-modal', 'flex');
+    };
+
+    function renderDetailGallery() {
+      if (!activeProduct) return;
+      const imgWrap = document.getElementById('detail-image-wrap');
+      const thumbsWrap = document.getElementById('detail-gallery-thumbs');
+      const soldOut = isProductSoldOut(activeProduct);
+      const currentImg = activeGalleryImages[activeGalleryIndex] || '';
+
+      imgWrap.innerHTML = `
+        ${currentImg
+          ? `<img src="${escapeAttr(currentImg)}" alt="${escapeAttr(activeProduct.name)}" class="animate-gallery-swap w-full h-full object-cover ${soldOut ? 'grayscale opacity-65' : ''}" onerror="this.parentElement.innerHTML = getClothingSvg('${escapeAttr(activeProduct.category)}', '${escapeAttr(activeProduct.name)}')" />`
+          : getClothingSvg(activeProduct.category, activeProduct.name)
+        }
+        ${activeGalleryImages.length > 1 ? `
+          <span class="absolute bottom-2.5 left-2.5 bg-[#111111]/85 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+            มุมที่ ${activeGalleryIndex + 1} / ${activeGalleryImages.length}
+          </span>
+        ` : ''}
+        ${soldOut ? `
+          <div class="absolute inset-0 bg-black/55 flex items-center justify-center">
+            <span class="bg-[#111111] text-white border-2 border-white px-4 py-1.5 rounded-xl text-sm font-extrabold tracking-wider">สินค้าหมด</span>
+          </div>
+        ` : ''}
+      `;
+
+      if (activeGalleryImages.length > 1) {
+        thumbsWrap.style.display = 'flex';
+        thumbsWrap.innerHTML = activeGalleryImages.map((url, idx) => `
+          <button
+            type="button"
+            onclick="selectGalleryImage(${idx})"
+            class="w-14 h-14 rounded-xl overflow-hidden shrink-0 border-2 transition-all duration-200 active:scale-90 ${
+              idx === activeGalleryIndex
+                ? 'border-[#111111] scale-105 shadow-sm'
+                : 'border-neutral-200 opacity-60 hover:opacity-100'
+            }"
+          >
+            <img src="${escapeAttr(url)}" alt="มุมที่ ${idx + 1}" class="w-full h-full object-cover" />
+          </button>
+        `).join('');
+      } else {
+        thumbsWrap.style.display = 'none';
+        thumbsWrap.innerHTML = '';
+      }
+    }
+
+    window.selectGalleryImage = function(idx) {
+      if (idx === activeGalleryIndex) return;
+      activeGalleryIndex = idx;
+      renderDetailGallery();
     };
 
     function renderDetailSizes() {
@@ -1560,7 +2003,6 @@
       const st = normalizeStock(activeProduct.stock);
       const soldOut = isProductSoldOut(activeProduct);
 
-      // Show only sizes that have stock > 0 or had stock; if all 0 show all sizes crossed out
       const sizesToShow = SIZES_LIST.filter(sz => st[sz] > 0);
       const displayList = sizesToShow.length > 0 ? SIZES_LIST.filter(sz => sz !== 'Freesize' || st.Freesize > 0) : SIZES_LIST;
 
@@ -1573,11 +2015,11 @@
           <button
             type="button"
             ${disabled ? 'disabled' : `onclick="selectDetailSize('${escapeAttr(sz)}')"`}
-            class="min-w-[68px] px-3 py-2 rounded-xl text-xs font-extrabold border-2 transition-colors ${
+            class="min-w-[68px] px-3 py-2 rounded-xl text-xs font-extrabold border-2 transition-all duration-200 active:scale-95 ${
               disabled
                 ? 'bg-neutral-100 text-neutral-400 border-neutral-200 line-through cursor-not-allowed'
                 : isSelected
-                  ? 'bg-[#111111] text-white border-[#111111]'
+                  ? 'bg-[#111111] text-white border-[#111111] animate-size-select shadow-sm'
                   : 'bg-white text-[#111111] border-neutral-300 hover:border-[#111111]'
             }"
           >
@@ -1639,8 +2081,9 @@
     }
 
     window.closeProductModal = function() {
-      document.getElementById('product-modal').style.display = 'none';
-      activeProduct = null;
+      closeAnimatedModal('product-modal', () => {
+        activeProduct = null;
+      });
     };
 
     window.addCurrentProductToCart = function(buyNow) {
@@ -1673,27 +2116,27 @@
       }
 
       saveLocal(STORAGE_KEYS.CART, cart);
-      renderCartUI();
+      renderCartUI(true);
       closeProductModal();
 
       if (buyNow) {
-        proceedToCheckout();
+        setTimeout(() => proceedToCheckout(), 180);
       } else {
         showToast('เพิ่มสินค้าลงตะกร้าแล้ว');
       }
     };
 
-    // ==================== CART DRAWER ====================
+    // ==================== CART DRAWER (SLIDE-OVER) ====================
     window.openCartDrawer = function() {
-      renderCartUI();
-      document.getElementById('cart-drawer-overlay').style.display = 'block';
+      renderCartUI(false);
+      openAnimatedDrawer('cart-drawer-overlay');
     };
 
     window.closeCartDrawer = function() {
-      document.getElementById('cart-drawer-overlay').style.display = 'none';
+      closeAnimatedDrawer('cart-drawer-overlay');
     };
 
-    function renderCartUI() {
+    function renderCartUI(animateBadge = false) {
       const badge = document.getElementById('cart-badge');
       const drawerCount = document.getElementById('drawer-cart-count');
       const container = document.getElementById('cart-items-container');
@@ -1704,13 +2147,18 @@
       const totalPrice = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
 
       badge.textContent = totalQty;
+      if (animateBadge) {
+        badge.classList.remove('animate-badge-pop');
+        void badge.offsetWidth;
+        badge.classList.add('animate-badge-pop');
+      }
       drawerCount.textContent = totalQty;
       totalEl.textContent = `฿${totalPrice.toLocaleString()}`;
       checkoutBtn.disabled = cart.length === 0;
 
       if (cart.length === 0) {
         container.innerHTML = `
-          <div class="bg-white border border-neutral-200 rounded-2xl p-8 text-center">
+          <div class="bg-white border border-neutral-200 rounded-2xl p-8 text-center animate-tab-content">
             <div class="text-3xl mb-2">🛍️</div>
             <p class="text-sm font-bold text-[#111111]">ตะกร้าสินค้ายังว่างอยู่</p>
             <p class="text-xs text-neutral-500 mt-1">เลือกเสื้อผ้าที่ชอบจากหน้าร้านได้เลย</p>
@@ -1720,7 +2168,7 @@
       }
 
       container.innerHTML = cart.map((item, idx) => `
-        <div class="bg-white border border-neutral-200 rounded-xl p-3 flex items-center gap-3">
+        <div class="bg-white border border-neutral-200 rounded-xl p-3 flex items-center gap-3 transition-all hover:border-neutral-400">
           <div class="w-16 h-16 rounded-lg overflow-hidden bg-neutral-100 border border-neutral-200 shrink-0">
             ${item.image ? `<img src="${escapeAttr(item.image)}" alt="" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML = getClothingSvg('${escapeAttr(item.category)}', '${escapeAttr(item.name)}')" />` : getClothingSvg(item.category, item.name)}
           </div>
@@ -1732,11 +2180,11 @@
             </div>
             <div class="flex items-center justify-between mt-2">
               <div class="flex items-center border border-neutral-300 rounded-lg overflow-hidden">
-                <button type="button" onclick="updateCartItemQty(${idx}, -1)" class="w-6 h-6 text-xs font-bold hover:bg-neutral-100">-</button>
+                <button type="button" onclick="updateCartItemQty(${idx}, -1)" class="w-6 h-6 text-xs font-bold hover:bg-neutral-100 active:scale-90 transition-transform">-</button>
                 <span class="w-7 text-center text-xs font-bold">${item.qty}</span>
-                <button type="button" onclick="updateCartItemQty(${idx}, 1)" class="w-6 h-6 text-xs font-bold hover:bg-neutral-100">+</button>
+                <button type="button" onclick="updateCartItemQty(${idx}, 1)" class="w-6 h-6 text-xs font-bold hover:bg-neutral-100 active:scale-90 transition-transform">+</button>
               </div>
-              <button type="button" onclick="removeCartItem(${idx})" class="text-[11px] font-bold text-neutral-400 hover:text-red-600">ลบ</button>
+              <button type="button" onclick="removeCartItem(${idx})" class="text-[11px] font-bold text-neutral-400 hover:text-red-600 transition-colors">ลบ</button>
             </div>
           </div>
         </div>
@@ -1759,13 +2207,13 @@
         item.qty = nextQty;
       }
       saveLocal(STORAGE_KEYS.CART, cart);
-      renderCartUI();
+      renderCartUI(true);
     };
 
     window.removeCartItem = function(idx) {
       cart.splice(idx, 1);
       saveLocal(STORAGE_KEYS.CART, cart);
-      renderCartUI();
+      renderCartUI(true);
     };
 
     // ==================== CHECKOUT & STOCK DEDUCTION ====================
@@ -1773,7 +2221,7 @@
       if (cart.length === 0) return;
       if (!currentUser) {
         closeCartDrawer();
-        openAuthModal();
+        setTimeout(() => openAuthModal(), 180);
         showToast('กรุณาเข้าสู่ระบบก่อนทำการสั่งซื้อ');
         return;
       }
@@ -1789,11 +2237,11 @@
         </div>
       `).join('');
       totalEl.textContent = `฿${total.toLocaleString()}`;
-      document.getElementById('checkout-modal').style.display = 'flex';
+      setTimeout(() => openAnimatedModal('checkout-modal', 'flex'), 160);
     };
 
     window.closeCheckoutModal = function() {
-      document.getElementById('checkout-modal').style.display = 'none';
+      closeAnimatedModal('checkout-modal');
     };
 
     window.handleCheckoutSubmit = async function(e) {
@@ -1804,7 +2252,6 @@
       const location = document.getElementById('checkout-location').value.trim();
       const deliveryTime = document.getElementById('checkout-time').value.trim();
 
-      // Verify stock availability before committing
       for (const item of cart) {
         const prod = products.find(p => p.id === item.productId);
         if (!prod || isProductSoldOut(prod)) {
@@ -1818,7 +2265,6 @@
         }
       }
 
-      // Deduct stock per size and mark soldOut automatically if total reaches 0
       for (const item of cart) {
         const prod = products.find(p => p.id === item.productId);
         if (prod) {
@@ -1851,14 +2297,13 @@
 
       cart = [];
       saveLocal(STORAGE_KEYS.CART, cart);
-      renderCartUI();
+      renderCartUI(false);
       renderProducts();
       refreshAdminDashboardStats();
 
       closeCheckoutModal();
       document.getElementById('checkout-form').reset();
 
-      // Show receipt
       document.getElementById('receipt-details').innerHTML = `
         <div class="flex justify-between"><span class="text-neutral-500">เลขที่ออเดอร์:</span><strong class="text-[#111111]">#${escapeHtml(newOrder.id)}</strong></div>
         <div class="flex justify-between"><span class="text-neutral-500">ผู้รับ:</span><strong class="text-[#111111]">${escapeHtml(newOrder.realName)}</strong></div>
@@ -1866,11 +2311,11 @@
         <div class="flex justify-between"><span class="text-neutral-500">เวลานัดรับ:</span><strong class="text-[#111111]">${escapeHtml(newOrder.deliveryTime)}</strong></div>
         <div class="pt-2 border-t border-neutral-200 flex justify-between text-sm"><span class="font-bold">ยอดชำระ:</span><strong class="font-extrabold text-[#111111]">฿${newOrder.total.toLocaleString()}</strong></div>
       `;
-      document.getElementById('receipt-modal').style.display = 'flex';
+      setTimeout(() => openAnimatedModal('receipt-modal', 'flex'), 220);
     };
 
     window.closeReceiptModal = function() {
-      document.getElementById('receipt-modal').style.display = 'none';
+      closeAnimatedModal('receipt-modal');
     };
 
     // ==================== CUSTOMER MY ORDERS ====================
@@ -1880,11 +2325,11 @@
         return;
       }
       renderMyOrders();
-      document.getElementById('my-orders-modal').style.display = 'flex';
+      openAnimatedModal('my-orders-modal', 'flex');
     };
 
     window.closeMyOrdersModal = function() {
-      document.getElementById('my-orders-modal').style.display = 'none';
+      closeAnimatedModal('my-orders-modal');
     };
 
     function renderMyOrders() {
@@ -1894,7 +2339,7 @@
       const myOrders = orders.filter(o => o.username && o.username.toLowerCase() === currentUser.username.toLowerCase());
       if (myOrders.length === 0) {
         listEl.innerHTML = `
-          <div class="bg-white border border-neutral-200 rounded-2xl p-8 text-center">
+          <div class="bg-white border border-neutral-200 rounded-2xl p-8 text-center animate-tab-content">
             <p class="text-sm font-bold text-[#111111]">ยังไม่มีประวัติคำสั่งซื้อ</p>
             <p class="text-xs text-neutral-500 mt-1">เมื่อคุณสั่งซื้อสินค้า สถานะการจัดส่งจะแสดงที่นี่</p>
           </div>
@@ -1902,7 +2347,7 @@
         return;
       }
 
-      listEl.innerHTML = myOrders.map(o => {
+      listEl.innerHTML = myOrders.map((o, idx) => {
         const badgeStyle = o.status === 'จัดส่งสำเร็จแล้ว'
           ? 'bg-[#111111] text-white'
           : o.status === 'ยกเลิกแล้ว'
@@ -1910,7 +2355,7 @@
             : 'bg-white text-[#111111] border-2 border-[#111111]';
 
         return `
-          <div class="bg-white border-2 border-neutral-200 rounded-2xl p-4 space-y-2.5">
+          <div style="animation-delay: ${Math.min(idx * 40, 300)}ms;" class="product-card-anim bg-white border-2 border-neutral-200 rounded-2xl p-4 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="text-xs font-extrabold text-[#111111]">#${escapeHtml(o.id)} <span class="text-neutral-400 font-normal ml-1">${escapeHtml(o.createdAtText || '')}</span></div>
               <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${badgeStyle}">${escapeHtml(o.status)}</span>
@@ -1942,23 +2387,23 @@
       document.getElementById('setting-announcement-text').value = announcement.text || '';
       document.getElementById('admin-sec-username').value = adminCreds.username;
       document.getElementById('admin-sec-password').value = '';
-      document.getElementById('admin-modal').style.display = 'flex';
+      openAnimatedModal('admin-modal', 'flex');
     };
 
     window.closeAdminModal = function() {
-      document.getElementById('admin-modal').style.display = 'none';
+      closeAnimatedModal('admin-modal');
     };
 
     window.openResetMetricsModal = function() {
       if (!currentUser || currentUser.role !== 'admin') return;
       document.getElementById('reset-metrics-error').style.display = 'none';
       document.getElementById('reset-metrics-form').reset();
-      document.getElementById('reset-metrics-modal').style.display = 'flex';
-      setTimeout(() => document.getElementById('reset-admin-username').focus(), 80);
+      openAnimatedModal('reset-metrics-modal', 'flex');
+      setTimeout(() => document.getElementById('reset-admin-username').focus(), 140);
     };
 
     window.closeResetMetricsModal = function() {
-      document.getElementById('reset-metrics-modal').style.display = 'none';
+      closeAnimatedModal('reset-metrics-modal');
     };
 
     window.handleResetMetricsSubmit = async function(e) {
@@ -1973,7 +2418,6 @@
         return;
       }
 
-      // Clear all order records to reset sold pieces, revenue, and pending count to 0
       const oldOrderIds = orders.map(o => o.id);
       orders = [];
       saveLocal(STORAGE_KEYS.ORDERS, orders);
@@ -2023,9 +2467,11 @@
       const cPend = document.getElementById('count-order-pending');
       const cComp = document.getElementById('count-order-completed');
       const cCanc = document.getElementById('count-order-cancelled');
+      const cAll = document.getElementById('count-order-all');
       if (cPend) cPend.textContent = pendingOrders.length;
       if (cComp) cComp.textContent = completedOrders.length;
       if (cCanc) cCanc.textContent = cancelledOrders.length;
+      if (cAll) cAll.textContent = orders.length;
     }
 
     window.switchAdminTab = function(tab) {
@@ -2034,10 +2480,10 @@
         const btn = document.getElementById(`admin-tab-${t}`);
         const view = document.getElementById(`admin-view-${t}`);
         if (t === tab) {
-          btn.className = 'py-3 text-xs sm:text-sm font-bold bg-white text-[#111111] border-r border-neutral-300 flex items-center justify-center gap-1.5';
+          btn.className = 'py-3 text-xs sm:text-sm font-bold bg-white text-[#111111] border-r border-neutral-300 flex items-center justify-center gap-1.5 transition-colors';
           view.style.display = t === 'products' ? 'grid' : 'block';
         } else {
-          btn.className = 'py-3 text-xs sm:text-sm font-semibold text-neutral-600 hover:text-[#111111] border-r border-neutral-300 flex items-center justify-center gap-1.5';
+          btn.className = 'py-3 text-xs sm:text-sm font-semibold text-neutral-600 hover:text-[#111111] border-r border-neutral-300 flex items-center justify-center gap-1.5 transition-colors';
           view.style.display = 'none';
         }
       });
@@ -2052,9 +2498,9 @@
       adminOrderFilter = statusFilter;
       document.querySelectorAll('.order-subtab').forEach(btn => {
         if (btn.dataset.orderTab === statusFilter) {
-          btn.className = 'order-subtab px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-[#111111] bg-[#111111] text-white flex items-center gap-1.5';
+          btn.className = 'order-subtab px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-[#111111] bg-[#111111] text-white active:scale-95 transition-all flex items-center gap-1.5 animate-size-select';
         } else {
-          btn.className = 'order-subtab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border border-neutral-300 bg-white text-neutral-700 hover:border-[#111111] flex items-center gap-1.5';
+          btn.className = 'order-subtab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border border-neutral-300 bg-white text-neutral-700 hover:border-[#111111] active:scale-95 transition-all flex items-center gap-1.5';
         }
       });
       renderAdminOrders();
@@ -2064,24 +2510,28 @@
       const container = document.getElementById('admin-orders-list');
       if (!container) return;
 
-      const filtered = orders.filter(o => o.status === adminOrderFilter);
+      const filtered = adminOrderFilter === 'ทั้งหมด'
+        ? orders
+        : orders.filter(o => o.status === adminOrderFilter);
+
       if (filtered.length === 0) {
         container.innerHTML = `
-          <div class="bg-white border border-neutral-200 rounded-2xl p-8 text-center text-sm text-neutral-500 font-semibold">
+          <div class="bg-white border border-neutral-200 rounded-2xl p-8 text-center text-sm text-neutral-500 font-semibold animate-tab-content">
             ไม่มีรายการออเดอร์ในหมวด "${escapeHtml(adminOrderFilter)}"
           </div>
         `;
         return;
       }
 
-      container.innerHTML = filtered.map(o => `
-        <div class="bg-white border-2 border-neutral-200 rounded-2xl p-4 sm:p-5 space-y-3">
+      container.innerHTML = filtered.map((o, idx) => `
+        <div style="animation-delay: ${Math.min(idx * 35, 300)}ms;" class="product-card-anim bg-white border-2 border-neutral-200 rounded-2xl p-4 sm:p-5 space-y-3 hover:border-neutral-400 transition-colors">
           <div class="flex flex-wrap items-start justify-between gap-2">
             <div>
               <div class="flex items-center gap-2">
                 <span class="text-sm font-extrabold text-[#111111]">#${escapeHtml(o.id)}</span>
                 <span class="text-xs bg-neutral-100 text-neutral-700 px-2 py-0.5 rounded font-bold">@${escapeHtml(o.username)}</span>
                 <span class="text-[11px] text-neutral-400">${escapeHtml(o.createdAtText || '')}</span>
+                ${adminOrderFilter === 'ทั้งหมด' ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-neutral-100 border border-neutral-300">${escapeHtml(o.status)}</span>` : ''}
               </div>
               <div class="text-xs sm:text-sm font-bold text-[#111111] mt-1">
                 ผู้รับ: ${escapeHtml(o.realName)} • 📍 ${escapeHtml(o.location)} • ⏰ ${escapeHtml(o.deliveryTime)}
@@ -2103,14 +2553,14 @@
 
           <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
             ${o.status === 'รอดำเนินการ' ? `
-              <button type="button" onclick="updateOrderStatus('${o.id}', 'ยกเลิกแล้ว')" class="px-3.5 py-2 rounded-xl border border-neutral-300 text-xs font-bold text-neutral-600 hover:border-red-600 hover:text-red-600 transition-colors">
+              <button type="button" onclick="updateOrderStatus('${o.id}', 'ยกเลิกแล้ว')" class="px-3.5 py-2 rounded-xl border border-neutral-300 text-xs font-bold text-neutral-600 hover:border-red-600 hover:text-red-600 active:scale-95 transition-all">
                 ยกเลิก &amp; คืนสต็อก
               </button>
-              <button type="button" onclick="updateOrderStatus('${o.id}', 'จัดส่งสำเร็จแล้ว')" class="px-4 py-2 rounded-xl bg-[#111111] text-white text-xs font-extrabold hover:bg-neutral-800 transition-colors">
+              <button type="button" onclick="updateOrderStatus('${o.id}', 'จัดส่งสำเร็จแล้ว')" class="px-4 py-2 rounded-xl bg-[#111111] text-white text-xs font-extrabold hover:bg-neutral-800 active:scale-95 transition-all">
                 ✓ กดส่งแล้ว
               </button>
             ` : `
-              <button type="button" onclick="updateOrderStatus('${o.id}', 'รอดำเนินการ')" class="px-3.5 py-1.5 rounded-xl border border-neutral-300 text-xs font-bold text-neutral-600 hover:border-[#111111] hover:text-[#111111] transition-colors">
+              <button type="button" onclick="updateOrderStatus('${o.id}', 'รอดำเนินการ')" class="px-3.5 py-1.5 rounded-xl border border-neutral-300 text-xs font-bold text-neutral-600 hover:border-[#111111] hover:text-[#111111] active:scale-95 transition-all">
                 ย้อนกลับเป็นรอดำเนินการ
               </button>
             `}
@@ -2125,7 +2575,6 @@
       const oldStatus = order.status;
       if (oldStatus === newStatus) return;
 
-      // Restore stock if cancelling an order; deduct again if un-cancelling
       if (newStatus === 'ยกเลิกแล้ว' && oldStatus !== 'ยกเลิกแล้ว') {
         for (const item of (order.items || [])) {
           const prod = products.find(p => p.id === item.productId);
@@ -2259,6 +2708,11 @@
       const category = document.getElementById('admin-prod-category').value;
       const description = document.getElementById('admin-prod-desc').value.trim();
       const imgUrl = document.getElementById('admin-prod-imgurl').value.trim();
+      const extraRaw = document.getElementById('admin-prod-extra-images').value || '';
+      const extraImages = extraRaw
+        .split(/\r?\n/)
+        .map(s => s.trim())
+        .filter(Boolean);
 
       const stock = {};
       SIZES_LIST.forEach(sz => {
@@ -2275,6 +2729,7 @@
           existing.category = category;
           existing.description = description;
           existing.stock = stock;
+          existing.images = extraImages;
           existing.soldOut = totalStock <= 0;
           if (uploadedImageData) existing.image = uploadedImageData;
           else if (imgUrl) existing.image = imgUrl;
@@ -2290,6 +2745,7 @@
           stock,
           description,
           image: uploadedImageData || imgUrl || '',
+          images: extraImages,
           soldOut: totalStock <= 0
         };
         products.unshift(newProd);
@@ -2312,6 +2768,7 @@
       document.getElementById('admin-prod-price').value = prod.price;
       document.getElementById('admin-prod-category').value = prod.category;
       document.getElementById('admin-prod-desc').value = prod.description || '';
+      document.getElementById('admin-prod-extra-images').value = Array.isArray(prod.images) ? prod.images.join('\n') : '';
 
       const st = normalizeStock(prod.stock);
       SIZES_LIST.forEach(sz => {
@@ -2340,6 +2797,7 @@
       document.getElementById('btn-cancel-edit').style.display = 'none';
       document.getElementById('admin-product-form').reset();
       document.getElementById('admin-prod-id').value = '';
+      document.getElementById('admin-prod-extra-images').value = '';
       uploadedImageData = '';
       hideAdminImagePreview();
       document.getElementById('stock-input-S').value = 0;
@@ -2372,12 +2830,13 @@
       if (!prod) return;
       pendingDeleteId = productId;
       document.getElementById('confirm-message').textContent = `ต้องการลบ "${prod.name}" ออกจากร้านใช่หรือไม่?`;
-      document.getElementById('confirm-modal').style.display = 'flex';
+      openAnimatedModal('confirm-modal', 'flex');
     };
 
     window.closeConfirmModal = function() {
-      document.getElementById('confirm-modal').style.display = 'none';
-      pendingDeleteId = null;
+      closeAnimatedModal('confirm-modal', () => {
+        pendingDeleteId = null;
+      });
     };
 
     window.confirmDeleteProduct = async function() {
@@ -2397,12 +2856,14 @@
       if (!container) return;
       countEl.textContent = products.length;
 
-      container.innerHTML = products.map(p => {
+      container.innerHTML = products.map((p, idx) => {
         const soldOut = isProductSoldOut(p);
         const total = getTotalStock(p);
         const avail = getAvailableSizesWithStock(p);
+        const extraCount = Array.isArray(p.images) ? p.images.length : 0;
+
         return `
-          <div class="bg-white border border-neutral-200 rounded-xl p-3 flex items-center justify-between gap-3 ${soldOut ? 'opacity-75' : ''}">
+          <div style="animation-delay: ${Math.min(idx * 30, 250)}ms;" class="product-card-anim bg-white border border-neutral-200 rounded-xl p-3 flex items-center justify-between gap-3 hover:border-neutral-400 transition-colors ${soldOut ? 'opacity-75' : ''}">
             <div class="flex items-center gap-3 min-w-0">
               <div class="w-14 h-14 rounded-lg bg-neutral-100 border border-neutral-200 overflow-hidden shrink-0">
                 ${p.image ? `<img src="${escapeAttr(p.image)}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML = getClothingSvg('${escapeAttr(p.category)}', '${escapeAttr(p.name)}')" />` : getClothingSvg(p.category, p.name)}
@@ -2411,6 +2872,7 @@
                 <div class="flex items-center gap-1.5">
                   <h5 class="text-xs sm:text-sm font-extrabold text-[#111111] truncate">${escapeHtml(p.name)}</h5>
                   ${soldOut ? `<span class="bg-[#111111] text-white text-[10px] font-bold px-1.5 py-0.2 rounded shrink-0">หมด</span>` : ''}
+                  ${extraCount > 0 ? `<span class="bg-neutral-100 text-neutral-600 border border-neutral-300 text-[10px] font-bold px-1.5 py-0.2 rounded shrink-0">+${extraCount} มุม</span>` : ''}
                 </div>
                 <div class="text-xs font-bold text-neutral-600 mt-0.5">
                   ฿${Number(p.price).toLocaleString()} • คงเหลือ <strong class="text-[#111111]">${total} ตัว</strong>
@@ -2420,13 +2882,13 @@
             </div>
 
             <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="toggleProductSoldOut('${p.id}')" class="px-2.5 py-1.5 rounded-lg border border-neutral-300 text-[11px] font-bold hover:border-[#111111]">
+              <button type="button" onclick="toggleProductSoldOut('${p.id}')" class="px-2.5 py-1.5 rounded-lg border border-neutral-300 text-[11px] font-bold hover:border-[#111111] active:scale-95 transition-all">
                 ${soldOut ? 'เปิดขาย' : 'ตั้งหมด'}
               </button>
-              <button type="button" onclick="editAdminProduct('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-neutral-100 text-[#111111] text-[11px] font-bold hover:bg-neutral-200">
+              <button type="button" onclick="editAdminProduct('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-neutral-100 text-[#111111] text-[11px] font-bold hover:bg-neutral-200 active:scale-95 transition-all">
                 แก้ไข
               </button>
-              <button type="button" onclick="promptDeleteProduct('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-neutral-100 text-red-600 text-[11px] font-bold hover:bg-red-50">
+              <button type="button" onclick="promptDeleteProduct('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-neutral-100 text-red-600 text-[11px] font-bold hover:bg-red-50 active:scale-95 transition-all">
                 ลบ
               </button>
             </div>
@@ -2462,12 +2924,12 @@
       showToast('เปลี่ยนรหัสผ่านแอดมินเรียบร้อยแล้ว (ใช้รหัสใหม่นี้ตอนรีเซ็ตข้อมูลด้วย)');
     };
 
-    // ==================== UTILITIES ====================
+    // ==================== ANIMATED TOAST NOTIFICATIONS ====================
     function showToast(msg, type = 'success') {
       const container = document.getElementById('toast-container');
       if (!container) return;
       const el = document.createElement('div');
-      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-xl border-2 text-xs sm:text-sm font-bold animate-slide-up ${
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-xl border-2 text-xs sm:text-sm font-bold toast-enter ${
         type === 'error'
           ? 'bg-white text-red-600 border-red-600'
           : 'bg-[#111111] text-white border-white'
@@ -2475,10 +2937,10 @@
       el.textContent = msg;
       container.appendChild(el);
       setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transition = 'opacity 0.25s';
-        setTimeout(() => el.remove(), 260);
-      }, 2800);
+        el.classList.remove('toast-enter');
+        el.classList.add('toast-exit');
+        setTimeout(() => el.remove(), 270);
+      }, 2700);
     }
 
     function escapeHtml(str) {
